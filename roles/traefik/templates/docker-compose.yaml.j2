@@ -2,6 +2,7 @@ services:
   traefik:
     image: {{ traefik_image_name }}:{{traefik_image_version}}
     container_name: {{ traefik_container_name }}
+    restart: unless-stopped
     deploy:
       resources:
         limits:

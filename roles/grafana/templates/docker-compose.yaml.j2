@@ -2,6 +2,7 @@ services:
   grafana:
     image: grafana/grafana
     container_name: {{ grafana_container_name }}
+    restart: unless-stopped
     volumes:
       - grafana_data:/var/lib/grafana
     ports:

@@ -85,11 +85,6 @@ services:
       OT_LOG_LEVEL: "{{ homeassistant_thread_border_router_log_level }}"
       OT_REST_LISTEN_ADDR: "0.0.0.0"
       OT_REST_LISTEN_PORT: "{{ homeassistant_thread_border_router_otbr_rest_port }}"
-    logging:
-      driver: json-file
-      options:
-        max-size: "{{ homeassistant_thread_border_router_log_max_size }}"
-        max-file: "{{ homeassistant_thread_border_router_log_max_file }}"
 {% endif %}
 
 networks:
