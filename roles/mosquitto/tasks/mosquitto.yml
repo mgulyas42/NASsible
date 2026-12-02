@@ -6,8 +6,9 @@
       ansible.builtin.file:
         path: "{{ item }}"
         state: directory
-        owner: "{{ mosquitto_user_id }}"
-        group: "{{ mosquitto_group_id }}"
+        # The container owns its data dir (uid 1883); leave it alone.
+        owner: "{{ omit if item == mosquitto_storage_directory else mosquitto_user_id }}"
+        group: "{{ omit if item == mosquitto_storage_directory else mosquitto_group_id }}"
         mode: '{{ (ansible_facts[item].stat.mode | default(omit)) | default("0755", true) }}'
       with_items:
         - "{{ mosquitto_data_directory }}"

@@ -13,6 +13,10 @@ transmission_plugins_directory: "{{ transmission_directory }}/plugins"
 transmission_watch_directory: "{{ torrents_root }}"
 extra_book_copy_enabled: false
 
+# download speed limit in kB/s
+transmission_speed_limit_down: 10000
+transmission_speed_limit_down_enabled: false
+
 # network
 transmission_port: "9091"
 transmission_hostname: "transmission"

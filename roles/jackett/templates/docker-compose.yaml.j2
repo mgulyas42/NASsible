@@ -9,7 +9,9 @@ services:
     ports:
       - "{{ jackett_port }}:9117"
     environment:
-      TZ: "{{ timezone }}"  
+      TZ: "{{ timezone }}"
+      PUID: "{{ jackett_user_id }}"
+      PGID: "{{ jackett_group_id }}"
     restart: unless-stopped
     labels:
       traefik.enable: "{{ jackett_available_externally | string }}"
