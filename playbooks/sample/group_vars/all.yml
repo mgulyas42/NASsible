@@ -1,3 +1,6 @@
+# Python on the server used by Ansible modules
+ansible_python_interpreter: /usr/bin/python3
+
 ##### General #####
 # Hostname of your server
 hostname: home_server
@@ -26,7 +29,7 @@ traefik_enabled: true
 # Where docker compose files and configs are stored
 # Please give attention if you have more partitions
 # (Override as needed for your environment)
-docker_home: "{{ ansible_env.HOME }}/services"
+docker_home: "{{ ansible_facts['env']['HOME'] }}/services"
 # Where the persistent and user data is stored
 data_directory: /mnt
 downloads_folder: "{{ data_directory }}/downloads"
