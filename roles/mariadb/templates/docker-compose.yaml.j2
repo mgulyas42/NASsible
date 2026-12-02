@@ -1,6 +1,6 @@
 services:
   mariadb:
-    image: mariadb:10.11
+    image: "{{ mariadb_image_name }}:{{ mariadb_image_version }}"
     container_name: mariadb
     security_opt:
       - seccomp:unconfined

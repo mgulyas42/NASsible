@@ -6,7 +6,8 @@ vaultwarden_user_id: "{{ default_owner }}"
 vaultwarden_group_id: "{{ default_group }}"
 vaultwarden_compose_file: "{{ vaultwarden_data_directory }}/docker-compose.yaml"
 vaultwarden_image: "vaultwarden/server"
-vaultwarden_image_version: "latest"
+# image: vaultwarden/server
+vaultwarden_image_version: "1.35.4"
 vaultwarden_container_name: "vaultwarden"
 
 vaultwarden_network_name: docker_network

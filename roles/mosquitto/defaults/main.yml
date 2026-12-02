@@ -15,7 +15,8 @@ mosquitto_network_name: docker_network
 mosquitto_compose_file: "{{ mosquitto_data_directory }}/docker-compose.yaml"
 mosquitto_container_name: "mosquitto"
 mosquitto_image_name: "eclipse-mosquitto"
-mosquitto_image_version: "latest"
+# image: eclipse-mosquitto
+mosquitto_image_version: "2.1.2@sha256:9cfdd46ad59f3e3e5f592f6baf57ab23e1ad00605509d0f5c1e9b179c5314d87"
 mosquitto_user_id: "{{ default_owner }}"
 mosquitto_group_id: "{{ default_group }}"
 

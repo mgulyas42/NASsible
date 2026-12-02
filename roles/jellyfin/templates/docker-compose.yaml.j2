@@ -1,6 +1,6 @@
 services:
   jellyfin:
-    image: jellyfin/jellyfin
+    image: "{{ jellyfin_image_name }}:{{ jellyfin_image_version }}"
     container_name: jellyfin
     network_mode: 'host'
     user: {{ jellyfin_user_id }}:{{ jellyfin_group_id }}

@@ -1,6 +1,6 @@
 services:
   cloudflare:
-    image: cloudflare/cloudflared:latest
+    image: "{{ cloudflare_image_name }}:{{ cloudflare_image_version }}"
     container_name: {{ cloudflare_container_name }}
     command: tunnel --no-autoupdate run --token {{ cloudflare_tunnel_token }}
     restart: unless-stopped

@@ -17,8 +17,9 @@ mariadb_network_name: docker_network
 # docker
 mariadb_compose_file: "{{ mariadb_data_directory }}/docker-compose.yaml"
 mariadb_container_name: "mariadb"
-mariadb_image_name: "linuxserver/mariadb"
-mariadb_image_version: "latest"
+mariadb_image_name: "mariadb"
+# image: mariadb
+mariadb_image_version: "10.11.11@sha256:3958f2df725a9ebdabd0ae6a0c0a841da8e45194b36a33d8bd83abb7dd6c034a"
 
 # specs
 mariadb_memory: "1g"

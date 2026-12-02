@@ -1,6 +1,6 @@
 services:
   {{ transmission_container_name }}:
-    image: lscr.io/linuxserver/transmission:{{ transmission_image_version }}
+    image: "{{ transmission_image_name }}:{{ transmission_image_version }}"
     container_name: {{ transmission_container_name }}
     environment:
       - PUID={{ transmission_user_id }}
