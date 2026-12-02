@@ -51,10 +51,37 @@
       src: docker-compose.yaml.j2
       dest: "{{ transmission_compose_file }}"
   
-  - name: Copy Transmission settings.json
+  # Transmission saves its in-memory settings over settings.json when it stops,
+  # so the file may only be replaced while the container is stopped.
+  # Written even in check mode, so the comparison below sees the real result.
+  # Transmission never reads this file.
+  - name: Render Transmission settings
     template:
       src: settings.json.j2
-      dest: "{{ transmission_directory }}/config/settings.json"    
+      dest: "{{ transmission_directory }}/config/settings.json.ansible"
+      mode: '0600'
+    check_mode: false
+
+  - name: Check whether Transmission settings differ
+    ansible.builtin.copy:
+      src: "{{ transmission_directory }}/config/settings.json.ansible"
+      dest: "{{ transmission_directory }}/config/settings.json"
+      remote_src: true
+    check_mode: true
+    register: transmission_settings_check
+
+  - name: Stop Transmission before replacing its settings
+    community.docker.docker_compose_v2:
+      project_src: "{{ transmission_directory }}"
+      state: stopped
+    when: transmission_settings_check is changed
+
+  - name: Install Transmission settings.json
+    ansible.builtin.copy:
+      src: "{{ transmission_directory }}/config/settings.json.ansible"
+      dest: "{{ transmission_directory }}/config/settings.json"
+      remote_src: true
+    when: transmission_settings_check is changed
 
   - name: Start Transmission
     community.docker.docker_compose_v2:

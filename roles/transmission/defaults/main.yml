@@ -13,6 +13,13 @@ transmission_plugins_directory: "{{ transmission_directory }}/plugins"
 transmission_watch_directory: "{{ torrents_root }}"
 extra_book_copy_enabled: false
 
+# Transmission stores the RPC password as '{' + sha1(password + salt) + salt and
+# rewrites a plain-text one on start. The linuxserver image also copies PASS
+# into settings.json on every start, so PASS gets the hash too. Writing it pre-hashed with a fixed salt
+# keeps settings.json stable between runs.
+transmission_rpc_password_salt: "{{ (inventory_hostname | hash('sha1'))[:8] }}"
+transmission_rpc_password_hash: "{{ '{' ~ ((transmission_passwd ~ transmission_rpc_password_salt) | hash('sha1')) ~ transmission_rpc_password_salt }}"
+
 # download speed limit in kB/s
 transmission_speed_limit_down: 10000
 transmission_speed_limit_down_enabled: false
