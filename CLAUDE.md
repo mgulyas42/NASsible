@@ -13,11 +13,13 @@ All playbook commands run from inside a playbook directory, because `ansible.cfg
 ```bash
 ansible-galaxy install -r requirements.yml          # geerlingguy.docker + community.docker/general
 cd playbooks/<name>
-ansible-playbook nassible.yml -k -K --ask-vault-pass # -k SSH pass, -K sudo pass
+ansible-playbook nassible.yml                        # apply
 ansible-playbook nassible.yml --syntax-check         # cheapest validation
-ansible-playbook nassible.yml --check --diff -k -K --ask-vault-pass
+ansible-playbook nassible.yml --check --diff         # dry run: shows template drift against the server
 ansible-vault edit secrets.yml
 ```
+
+These run without prompts: SSH uses a key, the sudo password is `ansible_become_password` in `secrets.yml`, and `ansible.cfg` sets `vault_password_file = ../../vault-pass.sh`, which reads the vault password from the macOS Keychain (service `nassible-vault`). A playbook without that setup needs `-k -K --ask-vault-pass`, and those prompts need the user's terminal, not Claude's shell. The `--diff` output contains rendered secrets.
 
 Roles have no tags. To apply a single service, temporarily trim (or comment out) the `roles:` list in the playbook rather than using `--tags`.
 
