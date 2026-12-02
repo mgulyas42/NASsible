@@ -26,6 +26,22 @@ Collections install into `~/.ansible/collections`, which takes precedence over t
 
 Roles have no tags. To apply a single service, temporarily trim (or comment out) the `roles:` list in the playbook rather than using `--tags`.
 
+## Image versions
+
+Every image is pinned; no template uses `latest`. Each version sits in the role's `defaults/main.yml`, marked with the image it belongs to:
+
+```yaml
+# image: linuxserver/jackett
+jackett_image_version: "v0.22.1391-ls672"
+```
+
+The role default is the shared, public version. The server's own versions live in the gitignored `playbooks/nas_vm/group_vars/all.yml` ("Image versions" block) and override it; the repo is public, so what the server runs stays out of git. Updates go there first, and a version is copied to the role default only once it has run well.
+
+- `scripts/check-image-updates.py` lists, per image, what the server runs, the newest version in the same major line, and any major upgrade. It only reads, querying Docker Hub and ghcr.io anonymously; it takes about a minute.
+- Images without a version number are pinned as `latest@sha256:<digest>` (Netdata nightly, Thread border router); the script reports a newer build. Official images that get rebuilt under the same version (MariaDB, Mosquitto, Nextcloud) are pinned as `<version>@sha256:<digest>`.
+- Nextcloud upgrades only one major version at a time. MariaDB stays on the 10.11 LTS line.
+- A new image needs a `# image:` comment above its version variable, and its template must use `{{ <role>_image_name }}:{{ <role>_image_version }}`.
+
 ## Running Ansible so the user can see it
 
 The user wants to see every playbook run Claude makes, dry runs included:

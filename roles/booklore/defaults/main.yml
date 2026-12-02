@@ -16,7 +16,8 @@ booklore_group_id: "{{ default_group }}"
 booklore_port: "6060"
 booklore_hostname: "booklore"
 booklore_image_name: 'ghcr.io/the-booklore/booklore'
-booklore_image_version: "latest"
+# image: ghcr.io/the-booklore/booklore
+booklore_image_version: "v2.2.2"
 
 # docker
 booklore_container_name: "booklore"

@@ -18,7 +18,8 @@ jellyseerr_hostname: "jellyseerr"
 # docker
 jellyseerr_container_name: "jellyseerr"
 jellyseerr_image_name: "fallenbagel/jellyseerr"
-jellyseerr_image_version: "latest"
+# image: fallenbagel/jellyseerr
+jellyseerr_image_version: "2.3.0"
 
 # specs
 jellyseerr_memory: 500M

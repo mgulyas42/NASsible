@@ -1,6 +1,6 @@
 services:
   adguard:
-    image: adguard/adguardhome:{{ adguard_image_version }}
+    image: "{{ adguard_image_name }}:{{ adguard_image_version }}"
     container_name: {{ adguard_container_name }}
     restart: unless-stopped
     ports:

@@ -1,7 +1,7 @@
 services:
   homeassistant:
     container_name: "{{ homeassistant_container_name }}"
-    image: "homeassistant/home-assistant:stable"
+    image: "{{ homeassistant_image_name }}:{{ homeassistant_image_version }}"
     restart: unless-stopped
     volumes:
       - "{{ homeassistant_config_directory }}:/config"
@@ -51,7 +51,7 @@ services:
 {% if homeassistant_matter_enabled %}
   matter-server:
     container_name: matter-server
-    image: ghcr.io/home-assistant-libs/python-matter-server:stable
+    image: "{{ homeassistant_matter_image_name }}:{{ homeassistant_matter_image_version }}"
     depends_on:
       - homeassistant
     restart: unless-stopped

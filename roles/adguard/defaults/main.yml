@@ -16,7 +16,9 @@ adguard_available_externally: false
 
 # docker
 adguard_container_name: adguard
-adguard_image_version: latest
+adguard_image_name: "adguard/adguardhome"
+# image: adguard/adguardhome
+adguard_image_version: "v0.107.56"
 adguard_network_name: docker_network
 adguard_memory: 200M
 adguard_cpus: 2

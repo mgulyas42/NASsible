@@ -1,6 +1,6 @@
 services:
   nextcloud:
-    image: nextcloud:latest
+    image: "{{ nextcloud_image_name }}:{{ nextcloud_image_version }}"
     container_name: nextcloud
     deploy:
       resources:

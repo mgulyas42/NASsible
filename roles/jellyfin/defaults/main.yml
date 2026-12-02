@@ -19,8 +19,9 @@ jellyfin_network_name: docker_network
 # docker
 jellyfin_compose_file: "{{ jellyfin_data_directory }}/docker-compose.yaml"
 jellyfin_container_name: "jellyfin"
-jellyfin_image_name: "linuxserver/jellyfin"
-jellyfin_image_version: "latest"
+jellyfin_image_name: "jellyfin/jellyfin"
+# image: jellyfin/jellyfin
+jellyfin_image_version: "10.11.11"
 
 # specs
 jellyfin_memory: "2g"

@@ -6,6 +6,9 @@ cloudflare_data_directory: "{{ docker_home }}/cloudflare"
 cloudflare_compose_file: "{{ cloudflare_data_directory }}/docker-compose.yaml"
 
 # docker
+cloudflare_image_name: "cloudflare/cloudflared"
+# image: cloudflare/cloudflared
+cloudflare_image_version: "2025.4.0"
 cloudflare_container_name: "cloudflare"
 cloudflare_network_name: docker_network
 # specs
