@@ -4,3 +4,7 @@ roles/geerlingguy**
 playbooks/*
 !playbooks/sample/
 !playbooks/sample/**
+
+# Local secrets for the root helper scripts
+.env
+__pycache__/
