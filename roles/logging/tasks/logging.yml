@@ -1,0 +1,54 @@
+---
+- name: Configure journald and the Docker log driver
+  when: logging_enabled | bool
+  block:
+    - name: Ensure journald drop-in directory exists
+      become: true
+      ansible.builtin.file:
+        path: /etc/systemd/journald.conf.d
+        state: directory
+        mode: '0755'
+
+    - name: Set journald retention and size limits
+      become: true
+      ansible.builtin.template:
+        src: journald.conf.j2
+        dest: /etc/systemd/journald.conf.d/nassible.conf
+        mode: '0644'
+      notify: Restart journald
+
+    - name: Set the default Docker log driver
+      become: true
+      ansible.builtin.template:
+        src: daemon.json.j2
+        dest: /etc/docker/daemon.json
+        mode: '0644'
+      notify: Restart docker
+
+    # The daemon must use the new driver before any container is recreated.
+    - name: Apply logging changes now
+      ansible.builtin.meta: flush_handlers
+
+    # Containers keep the log driver they were created with; find the running
+    # ones that still use another driver so they can be recreated once.
+    - name: Find containers not using the default log driver
+      ansible.builtin.shell: |
+        {% raw %}
+        for id in $(docker ps -q); do
+          driver=$(docker inspect -f '{{.HostConfig.LogConfig.Type}}' "$id")
+          dir=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$id")
+          service=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.service"}}' "$id")
+          if [ "$driver" != "{% endraw %}{{ logging_docker_daemon_options['log-driver'] }}{% raw %}" ] && [ -n "$dir" ] && [ -n "$service" ]; then
+            echo "$dir|$service"
+          fi
+        done
+        {% endraw %}
+      register: logging_outdated_containers
+      changed_when: false
+      check_mode: false
+
+    - name: Recreate containers so they use the default log driver
+      ansible.builtin.command:
+        cmd: docker compose up -d --no-deps --force-recreate {{ item.split('|')[1] }}
+        chdir: "{{ item.split('|')[0] }}"
+      loop: "{{ logging_outdated_containers.stdout_lines }}"

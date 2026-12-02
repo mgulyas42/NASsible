@@ -1,0 +1,15 @@
+---
+# Send all container logs to journald, which rotates and deletes them by
+# age and total size, instead of Docker's per-container json files.
+logging_enabled: true
+
+# journald limits; whichever is reached first removes the oldest entries.
+# They cover system and container logs together.
+logging_journald_max_use: 2G
+logging_journald_max_retention: 90day
+# start a new journal file every week, so old weeks can be dropped whole
+logging_journald_max_file_sec: 1week
+
+# written to /etc/docker/daemon.json
+logging_docker_daemon_options:
+  log-driver: journald
