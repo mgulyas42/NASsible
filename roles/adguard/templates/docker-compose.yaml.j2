@@ -5,8 +5,8 @@ services:
     restart: unless-stopped
     ports:
       # Expose port 53 on TCP and UDP for DNS queries
-      - "{{ ansible_default_ipv4.address }}:53:53/tcp" # workaround to use port with systemd-resolved
-      - "{{ ansible_default_ipv4.address }}:53:53/udp"
+      - "{{ ansible_facts['default_ipv4']['address'] }}:53:53/tcp" # workaround to use port with systemd-resolved
+      - "{{ ansible_facts['default_ipv4']['address'] }}:53:53/udp"
 
       # Expose port 67 on UDP for DHCP server
       - "67:67/udp"
