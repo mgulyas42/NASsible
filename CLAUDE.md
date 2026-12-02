@@ -1,0 +1,46 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+NASsible is a set of Ansible roles that deploy self-hosted services as Docker Compose stacks onto an Ubuntu home server. It is derived from [ansible-nas](https://github.com/davestephens/ansible-nas), which is why some variables keep that name (e.g. `ansible_nas_domain`). There is no build step and no test suite; "running" the project means applying a playbook to the server.
+
+## Commands
+
+All playbook commands run from inside a playbook directory, because `ansible.cfg` there sets `inventory = ./inventory` and `roles_path = ../../roles`.
+
+```bash
+ansible-galaxy install -r requirements.yml          # geerlingguy.docker + community.docker/general
+cd playbooks/<name>
+ansible-playbook nassible.yml -k -K --ask-vault-pass # -k SSH pass, -K sudo pass
+ansible-playbook nassible.yml --syntax-check         # cheapest validation
+ansible-playbook nassible.yml --check --diff -k -K --ask-vault-pass
+ansible-vault edit secrets.yml
+```
+
+Roles have no tags. To apply a single service, temporarily trim (or comment out) the `roles:` list in the playbook rather than using `--tags`.
+
+## Layout and how the pieces fit
+
+- `playbooks/sample/` is the only tracked playbook. `.gitignore` ignores every other `playbooks/*` directory, so a real deployment (e.g. `playbooks/nas_vm/`) lives untracked in the same tree with its own `inventory`, `group_vars/all.yml` and vault-encrypted `secrets.yml`. Never commit those.
+- `nassible.yml` loads `secrets.yml` via `vars_files` and lists roles in order. `secrets.yml` must define every secret variable any role references (empty strings are fine for disabled services); the README lists them.
+- `group_vars/all.yml` is where everything is configured: global paths (`docker_home`, `data_directory`, `downloads_folder`, ...), `default_owner`/`default_group`, `timezone`, `ansible_nas_domain`, and per-role `<role>_enabled` flags and overrides. Role `defaults/main.yml` values are the fallback. Note that most roles default `<role>_enabled: false`.
+- The `docker` role must run first (after `geerlingguy.docker`): it creates base directories, installs Python docker modules, and **creates the shared bridge networks** (`calibre_network_name`, `homepage_network_name`, `grafana_network_name`, ...). Service compose files attach to these as external networks, so a new role that needs a new network must have it added to that loop in `roles/docker/tasks/main.yml`.
+
+## Role pattern
+
+Every service role follows the same shape, with `roles/sample_service/` as the template to copy:
+
+- `defaults/main.yml`: all variables prefixed with the role name (`<role>_enabled`, `<role>_data_directory` under `{{ docker_home }}`, `<role>_user_id`/`_group_id`, `<role>_compose_file`, image name/version, container name, network name, and often `<role>_memory`/`<role>_cpu` limits).
+- `tasks/main.yml` just does `import_tasks: <role>.yml`.
+- `tasks/<role>.yml` has two blocks: when enabled, create directories (with `become: true`), template `docker-compose.yaml.j2` into the data directory, and `community.docker.docker_compose_v2: state: present`. When disabled, it stops/removes the container. Both `when: x_enabled is true` and `when: x_enabled | bool` appear across roles; prefer `| bool`, since it also handles string values.
+- `templates/docker-compose.yaml.j2`: the compose file. Many roles support an optional `<role>_extra_volumes` list rendered with a Jinja loop.
+- Traefik exposure is done through container labels in the compose template (`traefik.enable: "{{ <role>_available_externally | string }}"`, a `Host(\`{{ <role>_hostname }}.{{ ansible_nas_domain }}\`)` rule, the service port). Traefik uses a self-signed cert; see `SELF_SIGNED_CERT.md`.
+- Homepage (`roles/homepage/templates/*.yaml`) is a separate dashboard config. A new service will not appear there unless it is added to `services.yaml`.
+
+When adding a role, also add it to `playbooks/sample/nassible.yml`, its settings to `playbooks/sample/group_vars/all.yml`, any secrets to the README's `secrets.yml` list, and the service to the README feature list.
+
+## Untracked helper scripts at repo root
+
+`jelly_retention.py` and `transmission_cleanup.py` are standalone Python (`requests`) scripts run manually from a workstation against the services' HTTP APIs (Jellyfin, Jellyseerr, Radarr, Sonarr, Transmission). They are not invoked by any role. Their API keys and Transmission credentials are read from environment variables, falling back to a gitignored `.env` next to the scripts (template: `.env.example`); don't put secrets back into the code. Library files and torrent payloads are hardlinks on the same filesystem, so deleting via only one of these scripts frees no disk space. Space is reclaimed only when both the library entry and the torrent data are gone.
