@@ -11,7 +11,8 @@ NASsible is a set of Ansible roles that deploy self-hosted services as Docker Co
 All playbook commands run from inside a playbook directory, because `ansible.cfg` there sets `inventory = ./inventory` and `roles_path = ../../roles`.
 
 ```bash
-ansible-galaxy install -r requirements.yml          # geerlingguy.docker + community.docker/general
+ansible-galaxy role install -r requirements.yml --force          # geerlingguy.docker
+ansible-galaxy collection install -r requirements.yml --upgrade  # community.docker/general
 cd playbooks/<name>
 ansible-playbook nassible.yml                        # apply
 ansible-playbook nassible.yml --syntax-check         # cheapest validation
@@ -20,6 +21,8 @@ ansible-vault edit secrets.yml
 ```
 
 These run without prompts: SSH uses a key, the sudo password is `ansible_become_password` in `secrets.yml`, and `ansible.cfg` sets `vault_password_file = ../../vault-pass.sh`, which reads the vault password from the macOS Keychain (service `nassible-vault`). A playbook without that setup needs `-k -K --ask-vault-pass`, and those prompts need the user's terminal, not Claude's shell. The `--diff` output contains rendered secrets.
+
+Collections install into `~/.ansible/collections`, which takes precedence over the ones bundled with Homebrew's `ansible`, so they must be upgraded there too. `ansible.cfg` sets `inject_facts_as_vars = False` (the ansible-core 2.24 default): read facts as `ansible_facts['default_ipv4']['address']`, never `ansible_default_ipv4`.
 
 Roles have no tags. To apply a single service, temporarily trim (or comment out) the `roles:` list in the playbook rather than using `--tags`.
 
