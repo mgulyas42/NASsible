@@ -23,6 +23,18 @@ These run without prompts: SSH uses a key, the sudo password is `ansible_become_
 
 Roles have no tags. To apply a single service, temporarily trim (or comment out) the `roles:` list in the playbook rather than using `--tags`.
 
+## Running Ansible so the user can see it
+
+The user wants to see every playbook run Claude makes, dry runs included:
+
+- Start `ansible-playbook` in a tab of the user's Terminal panel (`run_in_terminal`), never only in Claude's own shell. Name the tab after what runs, e.g. `ansible: logging (check)`.
+- Send the output to a log file as well: `mkdir -p logs && ansible-playbook <playbook> [flags] 2>&1 | tee logs/$(date +%Y%m%d-%H%M%S)-<what>.log`, run from the playbook directory. `logs/` sits inside the gitignored playbook directory, so the logs (which can contain secrets from `--diff`) never reach git.
+- For a run of only some roles, write the trimmed playbook into the playbook directory as `only-<roles>.yml` (also gitignored), not into a temp folder, so the user can see what ran. It needs the absolute path to `secrets.yml` in `vars_files` only if it lives elsewhere.
+- Wait for `PLAY RECAP` to appear in the log file, then read the log, not the terminal, to check the result.
+- In the reply, summarise: the `PLAY RECAP` line, every task that reported `changed` (with its item), every `failed`/`fatal` task with its message, and links to the Terminal tab and the log file. Don't paste `--diff` hunks that show secret values.
+
+One-off read-only `ansible -m shell` queries can stay in Claude's shell; show their relevant output in the reply.
+
 ## Layout and how the pieces fit
 
 - `playbooks/sample/` is the only tracked playbook. `.gitignore` ignores every other `playbooks/*` directory, so a real deployment (e.g. `playbooks/nas_vm/`) lives untracked in the same tree with its own `inventory`, `group_vars/all.yml` and vault-encrypted `secrets.yml`. Never commit those.
