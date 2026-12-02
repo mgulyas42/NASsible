@@ -7,7 +7,7 @@ services:
       - PGID={{ transmission_group_id }}
       - TZ={{ timezone }}
       - USER={{ transmission_user }}
-      - PASS={{ transmission_passwd }}
+      - PASS={{ transmission_rpc_password_hash }}
       - BOOK_DOWNLOAD_FOLDER={{ transmission_book_download_folder }}
       - CALIBRE_UPLOAD_FOLDER=/calibre-uploads
       - BOOKLORE_UPLOAD_FOLDER=/booklore-uploads
