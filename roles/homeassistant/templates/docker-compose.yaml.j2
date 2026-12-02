@@ -82,9 +82,14 @@ services:
       OT_RCP_DEVICE: "spinel+hdlc+uart:///{{ homeassistant_thread_border_router_device }}?uart-baudrate=460800"
       OT_INFRA_IF: "{{ homeassistant_thread_border_router_backbone_if }}"               # your infrastructure interface
       OT_THREAD_IF: "wpan0"             # Thread interface
-      OT_LOG_LEVEL: "7"                 # debug logging
+      OT_LOG_LEVEL: "{{ homeassistant_thread_border_router_log_level }}"
       OT_REST_LISTEN_ADDR: "0.0.0.0"
       OT_REST_LISTEN_PORT: "{{ homeassistant_thread_border_router_otbr_rest_port }}"
+    logging:
+      driver: json-file
+      options:
+        max-size: "{{ homeassistant_thread_border_router_log_max_size }}"
+        max-file: "{{ homeassistant_thread_border_router_log_max_file }}"
 {% endif %}
 
 networks:

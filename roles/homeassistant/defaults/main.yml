@@ -41,5 +41,10 @@ homeassistant_thread_border_router_container_name: "ha-thread-border-router"
 homeassistant_thread_border_router_device: "/dev/ttyUSB0"
 homeassistant_thread_border_router_backbone_if: "eth0"
 homeassistant_thread_border_router_otbr_rest_port: 8081
+# syslog levels: 7 debug, 6 info, 5 notice, 4 warning
+homeassistant_thread_border_router_log_level: 5
+# docker log rotation: keep at most max-file files of max-size each
+homeassistant_thread_border_router_log_max_size: "10m"
+homeassistant_thread_border_router_log_max_file: "3"
 # specs
 homeassistant_memory: 1g
