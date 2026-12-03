@@ -1,0 +1,6 @@
+---
+# Remove tags no container refers to and image IDs no container uses
+# (old versions left behind by updates).
+# Images of stopped containers are kept; containers, volumes and networks
+# are never touched.
+docker_cleanup_enabled: true
