@@ -19,7 +19,7 @@ jackett_compose_file: "{{ jackett_data_directory }}/docker-compose.yaml"
 jackett_container_name: "jackett"
 jackett_image_name: "linuxserver/jackett"
 # image: linuxserver/jackett
-jackett_image_version: "v0.22.1391-ls672"
+jackett_image_version: "v0.25.77-ls54"
 
 # specs
 jackett_memory: "1g"

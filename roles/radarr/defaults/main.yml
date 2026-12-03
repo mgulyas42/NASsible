@@ -20,7 +20,7 @@ radarr_hostname: "radarr"
 radarr_container_name: "radarr"
 radarr_image_name: "linuxserver/radarr"
 # image: linuxserver/radarr
-radarr_image_version: "5.18.4.9674-ls258"
+radarr_image_version: "5.28.0.10274-ls286"
 
 # specs
 radarr_memory: 1g

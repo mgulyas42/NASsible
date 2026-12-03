@@ -19,7 +19,7 @@ nextcloud_compose_file: "{{ nextcloud_data_directory }}/docker-compose.yaml"
 nextcloud_container_name: "nextcloud"
 nextcloud_image_name: "nextcloud"
 # image: nextcloud
-nextcloud_image_version: "31.0.7@sha256:81dc361f8f216d8acff20bd3dea2226fb6cea883c277505cbb2ddd6327c867fa"
+nextcloud_image_version: "31.0.14@sha256:07ec73cc816e58d6f45a162cd53ef886462c29271a23fc68d0124cec276e3767"
 
 # specs
 nextcloud_memory: "2g"
