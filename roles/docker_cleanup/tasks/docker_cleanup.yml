@@ -1,0 +1,91 @@
+---
+# Runs last in the playbook, after every service is on its new image.
+#
+# 0. Name images that containers run by digest (`<name>:<tag>@sha256:...`)
+#    after their pinned tag, so `docker images` shows the version that runs
+#    instead of `<none>`. Only a local name is added; nothing is pulled.
+# 1. Remove tags no container refers to (e.g. a leftover `latest` next to the
+#    pinned version). Removing a tag only drops the name; an image that a
+#    container still uses stays. The tag a container refers to is never
+#    touched, nor the last name of an image in use (see below).
+# 2. Remove image IDs that no container (running or stopped) uses.
+#
+# Not `docker image prune -a`: on Docker 27 it removes the tag a running
+# container refers to when its image has a second tag (e.g. 10.11.11 next to
+# latest), so the next playbook run pulls and recreates that container.
+#
+# The shell module does not run in check mode, so dry runs skip this.
+- name: Remove unused tags and images
+  when: docker_cleanup_enabled | bool
+  block:
+    - name: Remove tags and images no container uses
+      ansible.builtin.shell: |
+        {% raw %}
+        set -eu
+        before=$(df -B1 --output=avail /var/lib/docker | tail -1)
+
+        # 0. Docker keeps no tag for an image pulled by digest; name it after
+        #    the pinned tag (`nextcloud:31.0.14@sha256:...` -> `nextcloud:31.0.14`).
+        for c in $(docker ps -aq); do
+          ref=$(docker inspect -f '{{.Config.Image}}' "$c")
+          case "$ref" in
+            *:*@sha256:*) docker tag "$(docker inspect -f '{{.Image}}' "$c")" "${ref%@sha256:*}" ;;
+          esac
+        done
+
+        # Image references of all containers, plus the names given above;
+        # a reference without a tag means :latest.
+        refs=$(docker ps -aq | xargs -r docker inspect -f '{{.Config.Image}}' \
+          | sed -E '/:[^/]*$|@/!s/$/:latest/; p; s/@sha256:.*$//' | sort -u)
+        untagged=0
+        for ref in $(docker images --format '{{.Repository}}:{{.Tag}}' | grep -v '<none>' | sort -u); do
+          if ! printf '%s\n' "$refs" | grep -qxF "$ref"; then
+            # No -f: Docker refuses to drop the last name of an image in use,
+            # and that name also carries the digest a container may run by
+            # (e.g. an old `latest` on an image pinned as 2.1.2@sha256:...).
+            # Forcing it breaks that reference, so such a name is kept.
+            if docker rmi "$ref" >/dev/null 2>&1; then
+              untagged=$((untagged + 1))
+            fi
+          fi
+        done
+
+        used=$(docker ps -aq | xargs -r docker inspect -f '{{.Image}}' | sort -u)
+        removed=0
+        for id in $(docker images -q --no-trunc | sort -u); do
+          if ! printf '%s\n' "$used" | grep -qxF "$id"; then
+            docker rmi -f "$id" >/dev/null
+            removed=$((removed + 1))
+          fi
+        done
+
+        # Every container must still find its image under the name it refers
+        # to; otherwise the next run would pull and recreate it.
+        broken=""
+        for c in $(docker ps -aq); do
+          ref=$(docker inspect -f '{{.Config.Image}}' "$c")
+          if [ "$(docker image inspect -f '{{.Id}}' "$ref" 2>/dev/null)" != "$(docker inspect -f '{{.Image}}' "$c")" ]; then
+            broken="$broken $(docker inspect -f '{{.Name}}' "$c")"
+          fi
+        done
+        if [ -n "$broken" ]; then
+          echo "Image reference no longer resolves for:$broken" >&2
+          exit 1
+        fi
+
+        after=$(df -B1 --output=avail /var/lib/docker | tail -1)
+        echo "$untagged $removed $(( (after - before) / 1024 / 1024 ))"
+        {% endraw %}
+      args:
+        executable: /bin/bash
+      register: docker_cleanup_result
+      changed_when: >-
+        ((docker_cleanup_result.stdout.split() + ['0', '0'])[:2] | map('int') | sum) > 0
+
+    - name: Report what was removed
+      ansible.builtin.debug:
+        msg: >-
+          Removed {{ docker_cleanup_result.stdout.split()[0] }} unused tag(s) and
+          {{ docker_cleanup_result.stdout.split()[1] }} unused image(s),
+          {{ docker_cleanup_result.stdout.split()[2] }} MB freed
+      when: docker_cleanup_result is not skipped
