@@ -33,7 +33,7 @@ transmission_available_externally: false
 transmission_container_name: transmission
 transmission_image_name: "lscr.io/linuxserver/transmission"
 # image: lscr.io/linuxserver/transmission
-transmission_image_version: "4.0.6-r2-ls280"
+transmission_image_version: "4.1.4-r0-ls372"
 transmission_network_name: docker_network
 transmission_memory: 1G
 transmission_cpus: 2

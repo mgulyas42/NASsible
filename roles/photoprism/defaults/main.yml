@@ -24,7 +24,7 @@ photoprism_compose_file: "{{ photoprism_data_directory }}/docker-compose.yaml"
 photoprism_container_name: "photoprism"
 photoprism_image_name: "photoprism/photoprism"
 # image: photoprism/photoprism
-photoprism_image_version: "251130"
+photoprism_image_version: "261029"
 
 # database
 photoprism_db_user_name: "photoprism_user"

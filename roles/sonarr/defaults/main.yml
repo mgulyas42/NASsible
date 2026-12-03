@@ -21,7 +21,7 @@ sonarr_hostname: "sonarr"
 sonarr_container_name: "sonarr"
 sonarr_image_name: "linuxserver/sonarr"
 # image: linuxserver/sonarr
-sonarr_image_version: "4.0.16.2944-ls299"
+sonarr_image_version: "4.0.20.3014-ls329"
 
 # specs
 sonarr_memory: 1g

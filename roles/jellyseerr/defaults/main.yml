@@ -19,7 +19,7 @@ jellyseerr_hostname: "jellyseerr"
 jellyseerr_container_name: "jellyseerr"
 jellyseerr_image_name: "fallenbagel/jellyseerr"
 # image: fallenbagel/jellyseerr
-jellyseerr_image_version: "2.3.0"
+jellyseerr_image_version: "2.7.3"
 
 # specs
 jellyseerr_memory: 500M
