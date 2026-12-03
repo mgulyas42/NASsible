@@ -37,7 +37,9 @@ jackett_image_version: "v0.22.1391-ls672"
 
 The role default is the shared, public version. The server's own versions live in the gitignored `playbooks/nas_vm/group_vars/all.yml` ("Image versions" block) and override it; the repo is public, so what the server runs stays out of git. Updates go there first, and a version is copied to the role default only once it has run well.
 
-- `scripts/check-image-updates.py` lists, per image, what the server runs, the newest version in the same major line, and any major upgrade. It only reads, querying Docker Hub and ghcr.io anonymously; it takes about a minute.
+- `scripts/check-image-updates.py` lists, per image, what the server runs, the newest version in the same major line, and any major upgrade. It queries Docker Hub and ghcr.io anonymously and takes about a minute. Calendar versions (2026.4.1) and date tags (251130) count as one line.
+- `--write playbooks/nas_vm/group_vars/all.yml` raises the server's versions within their major line; `--write roles` does the same to the shared role defaults. Major upgrades are never written, only listed. After `--write` on the server's file, apply the playbook visibly (see below) and check the services.
+- `.github/workflows/image-updates.yml` runs `--write roles` every Monday and opens or refreshes one pull request (`bump/image-versions`) through `peter-evans/create-pull-request`, with the GitHub-provided token and signed commits. It needs the repo setting that lets GitHub Actions create pull requests. Merge it once the versions have run well on the server.
 - Images without a version number are pinned as `latest@sha256:<digest>` (Netdata nightly, Thread border router); the script reports a newer build. Official images that get rebuilt under the same version (MariaDB, Mosquitto, Nextcloud) are pinned as `<version>@sha256:<digest>`.
 - Nextcloud upgrades only one major version at a time. MariaDB stays on the 10.11 LTS line.
 - A new image needs a `# image:` comment above its version variable, and its template must use `{{ <role>_image_name }}:{{ <role>_image_version }}`.

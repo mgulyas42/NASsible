@@ -1,0 +1,48 @@
+name: Image updates
+
+# Weekly: raise the shared image versions in roles/*/defaults/main.yml within
+# their major line, and open (or refresh) one pull request with the changes.
+# Major upgrades are only listed in the pull request, never applied.
+
+on:
+  schedule:
+    - cron: "0 5 * * 1" # Mondays 05:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: image-updates
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Raise image versions within their major line
+        run: python3 scripts/check-image-updates.py --write roles --markdown "$RUNNER_TEMP/updates.md"
+
+      - name: Write the pull request body
+        run: |
+          {
+            echo "Shared image versions in \`roles/*/defaults/main.yml\`, raised within their major line by \`scripts/check-image-updates.py\`."
+            echo
+            cat "$RUNNER_TEMP/updates.md"
+            echo
+            echo "Try a version on a server first (its \`group_vars\`), and merge once it has run well."
+          } > "$RUNNER_TEMP/body.md"
+
+      - name: Create or update the pull request
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          add-paths: roles/*/defaults/main.yml
+          commit-message: "chore(images): update shared image versions"
+          title: "chore(images): update shared image versions"
+          body-path: ${{ runner.temp }}/body.md
+          branch: bump/image-versions
+          sign-commits: true
+          delete-branch: true
