@@ -1,0 +1,9 @@
+---
+# Templates to render into the home directory of the Ansible user, e.g.:
+#
+# dotfiles_templates:
+#   - src: "{{ playbook_dir }}/templates/bashrc.j2"
+#     dest: .bashrc
+#
+# `dest` is relative to that home directory. Empty: nothing is managed.
+dotfiles_templates: []

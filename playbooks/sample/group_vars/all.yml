@@ -94,3 +94,8 @@ duckdns_subdomains: duckdns_subdomain
 ansible_nas_domain: example.com
 ansible_nas_email: duckdns_email
 
+##### Dotfiles #####
+# Files rendered into the Ansible user's home directory (dotfiles role).
+# dotfiles_templates:
+#   - src: "{{ playbook_dir }}/templates/bashrc.j2"
+#     dest: .bashrc
