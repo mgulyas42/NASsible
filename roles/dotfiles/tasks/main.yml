@@ -1,0 +1,11 @@
+---
+# The previous file is kept next to it as a timestamped backup when it changes.
+- name: Render dotfiles
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ ansible_facts['env']['HOME'] }}/{{ item.dest }}"
+    mode: "{{ item.mode | default('0644') }}"
+    backup: true
+  loop: "{{ dotfiles_templates }}"
+  loop_control:
+    label: "{{ item.dest }}"
