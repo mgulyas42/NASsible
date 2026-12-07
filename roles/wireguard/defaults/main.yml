@@ -12,7 +12,7 @@ wireguard_config_file: "{{ wireguard_data_directory }}/wireguard.yaml"
 # docker
 wireguard_image_name: "lscr.io/linuxserver/wireguard"
 # image: lscr.io/linuxserver/wireguard
-wireguard_image_version: "1.0.20260223-r0-ls131"
+wireguard_image_version: "1.0.20260223-r0-ls132"
 wireguard_container_name: "wireguard"
 wireguard_network_name: docker_network
 wireguard_tag_name: tag:container
