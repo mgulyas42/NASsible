@@ -39,7 +39,7 @@ homeassistant_matter_container_name: "ha-matter-server"
 homeassistant_thread_border_router_enabled: false
 homeassistant_thread_border_router_image_name: "openthread/border-router"
 # image: openthread/border-router
-homeassistant_thread_border_router_image_version: "latest@sha256:b109d0932cb59deadb8e08f1714e27374549c2163b72def4c404919cbc2b45f9"
+homeassistant_thread_border_router_image_version: "latest@sha256:216f30f2945a80a59e6206af6c44adacf3ed2c8d256911c2b98484750d0630ec"
 homeassistant_thread_border_router_data_directory: "{{ homeassistant_data_directory }}/thread-border-router"
 homeassistant_thread_border_router_container_name: "ha-thread-border-router"
 homeassistant_thread_border_router_device: "/dev/ttyUSB0"
