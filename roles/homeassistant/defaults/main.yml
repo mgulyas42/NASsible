@@ -34,7 +34,7 @@ homeassistant_matter_image_name: "ghcr.io/home-assistant-libs/python-matter-serv
 # image: ghcr.io/home-assistant-libs/python-matter-server
 homeassistant_matter_image_version: "8.1.0"
 homeassistant_matter_data_directory: "{{ homeassistant_data_directory }}/matter"
-homeassistant_matter_container_name: "ha-matter-server"
+homeassistant_matter_container_name: "matter-server"
 
 homeassistant_thread_border_router_enabled: false
 homeassistant_thread_border_router_image_name: "openthread/border-router"
