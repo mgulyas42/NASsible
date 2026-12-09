@@ -50,7 +50,7 @@ services:
 
 {% if homeassistant_matter_enabled %}
   matter-server:
-    container_name: matter-server
+    container_name: {{ homeassistant_matter_container_name }}
     image: "{{ homeassistant_matter_image_name }}:{{ homeassistant_matter_image_version }}"
     depends_on:
       - homeassistant

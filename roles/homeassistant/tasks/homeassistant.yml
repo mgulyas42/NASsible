@@ -38,26 +38,22 @@
         state: present        
   when: homeassistant_enabled is true
 
-- name: Stop homeassistant
-  block:
-    - name: Stop homeassistant
-      community.docker.docker_container:
-        name: "{{ homeassistant_container_name }}"
-        state: absent
-  when: homeassistant_enabled is false
-
-- name: Stop homeassistant
-  block:
-    - name: Stop homeassistant
-      community.docker.docker_container:
-        name: "{{ homeassistant_container_name }}"
-        state: absent
-  when: homeassistant_matter_enabled is false
-
-- name: Stop homeassistant
-  block:
-    - name: Stop homeassistant
-      community.docker.docker_container:
-        name: "{{ homeassistant_container_name }}"
-        state: absent
-  when: homeassistant_thread_border_router_enabled is false  
+# Removes each container whose service is off. Works whether the container is
+# running or stopped. Sub-services go when they or the whole role are disabled;
+# compose `state: present` would otherwise leave them behind as orphans.
+- name: Remove containers of disabled homeassistant services
+  community.docker.docker_container:
+    name: "{{ item.name }}"
+    state: absent
+  loop:
+    - name: "{{ homeassistant_container_name }}"
+      enabled: "{{ homeassistant_enabled | bool }}"
+    - name: "{{ homeassistant_zigbee2mqtt_container_name }}"
+      enabled: "{{ homeassistant_enabled | bool and homeassistant_zigbee2mqtt_enabled | bool }}"
+    - name: "{{ homeassistant_matter_container_name }}"
+      enabled: "{{ homeassistant_enabled | bool and homeassistant_matter_enabled | bool }}"
+    - name: "{{ homeassistant_thread_border_router_container_name }}"
+      enabled: "{{ homeassistant_enabled | bool and homeassistant_thread_border_router_enabled | bool }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: not item.enabled | bool
