@@ -10,6 +10,6 @@ netdata_compose_file: "{{ netdata_data_directory }}/docker-compose.yaml"
 netdata_container_name: "netdata"
 netdata_image_name: "netdata/netdata"
 # image: netdata/netdata
-netdata_image_version: "latest@sha256:535157ee136e82651f8779c2b044b5dc35a74d73d3e3ce67bd91a307bb041667"
+netdata_image_version: "latest@sha256:ac8acc8411a0a6b878c32a70844670c731d57ca49b6ac71f69c67a66679d7d60"
 netdata_user_id: "{{ default_owner }}"
 netdata_group_id: "{{ default_group }}"
