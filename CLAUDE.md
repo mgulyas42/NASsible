@@ -20,7 +20,7 @@ ansible-playbook nassible.yml --check --diff         # dry run: shows template d
 ansible-vault edit secrets.yml
 ```
 
-These run without prompts: SSH uses a key, the sudo password is `ansible_become_password` in `secrets.yml`, and `ansible.cfg` sets `vault_password_file = ../../vault-pass.sh`, which reads the vault password from the macOS Keychain (service `nassible-vault`). A playbook without that setup needs `-k -K --ask-vault-pass`, and those prompts need the user's terminal, not Claude's shell. The `--diff` output contains rendered secrets.
+These run without prompts: SSH uses a key, the sudo password is `ansible_become_password` in `secrets.yml`, and `ansible.cfg` sets `vault_password_file = ../../vault-pass.sh`, which reads the vault password from the macOS Keychain (service `nassible-vault`) or, on Linux, from the kernel keyring. That keyring is memory only: after a reboot the user must run `./vault-pass.sh unlock [hours]` from the repo root in their own terminal (it prompts), and `./vault-pass.sh lock` forgets the password. If a run fails with "vault is locked", ask the user to unlock; never write the password to a file. A playbook without that setup needs `-k -K --ask-vault-pass`, and those prompts need the user's terminal, not Claude's shell. The `--diff` output contains rendered secrets.
 
 Collections install into `~/.ansible/collections`, which takes precedence over the ones bundled with Homebrew's `ansible`, so they must be upgraded there too. `ansible.cfg` sets `inject_facts_as_vars = False` (the ansible-core 2.24 default): read facts as `ansible_facts['default_ipv4']['address']`, never `ansible_default_ipv4`.
 
