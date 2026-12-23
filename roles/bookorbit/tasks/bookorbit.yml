@@ -18,15 +18,21 @@
     - name: Ensure directories exist
       become: true
       ansible.builtin.file:
-        path: "{{ item }}"
+        path: "{{ item.path }}"
         state: directory
         owner: "{{ bookorbit_user_id }}"
         group: "{{ bookorbit_group_id }}"
-        mode: '0755'
+        mode: "{{ item.mode }}"
       loop:
-        - "{{ bookorbit_data_directory }}"
-        - "{{ bookorbit_app_directory }}"
-        - "{{ bookorbit_upload_directory }}"
+        - path: "{{ bookorbit_data_directory }}"
+          mode: '0755'
+        - path: "{{ bookorbit_app_directory }}"
+          mode: '0755'
+        # Transmission's copy script sets 0775 here after every book download.
+        - path: "{{ bookorbit_upload_directory }}"
+          mode: '0775'
+      loop_control:
+        label: "{{ item.path }}"
 
     - name: Check whether the books directory exists
       become: true
@@ -51,10 +57,17 @@
         dest: "{{ bookorbit_compose_file }}"
         mode: '0600'
 
+    - name: Check whether the compose file exists
+      ansible.builtin.stat:
+        path: "{{ bookorbit_compose_file }}"
+      register: bookorbit_compose_stat
+
+    # A dry run before the first install has no compose file to look at.
     - name: Start bookorbit
       community.docker.docker_compose_v2:
         project_src: "{{ bookorbit_data_directory }}"
         state: present
+      when: not ansible_check_mode or bookorbit_compose_stat.stat.exists
 
 - name: Remove bookorbit containers if not enabled
   community.docker.docker_container:
