@@ -36,7 +36,7 @@ if [[ -n "$BOOK_DOWNLOAD_FOLDER" && "$TR_TORRENT_DIR" == *"/$BOOK_DOWNLOAD_FOLDE
       fi
       if [ -d "$torrent_path" ]; then
         echo "It is a folder, copy content"
-        if [ "$(ls -A \"${torrent_path}\")" ]; then
+        if [ -n "$(ls -A "$torrent_path")" ]; then
           cp -r "${torrent_path}"/* "$dest/"
         else
           echo "No files to copy in ${torrent_path}"
