@@ -27,4 +27,5 @@
     - role: overseerr
     - role: jellyseerr
     - role: sonarr
+    - role: bookorbit
     - role: docker_cleanup
