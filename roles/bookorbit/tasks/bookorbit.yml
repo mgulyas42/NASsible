@@ -1,0 +1,66 @@
+---
+- name: Start bookorbit
+  when: bookorbit_enabled | bool
+  block:
+    - name: Check that the bookorbit secrets are set
+      ansible.builtin.assert:
+        that:
+          - bookorbit_db_password | default('', true) | length > 0
+          - bookorbit_jwt_secret | default('', true) | length > 0
+          - bookorbit_setup_token | default('', true) | length > 0
+          - bookorbit_migration_encryption_key | default('', true) is match('^[0-9a-fA-F]{64}$')
+        fail_msg: >-
+          Set bookorbit_db_password, bookorbit_jwt_secret, bookorbit_setup_token and
+          bookorbit_migration_encryption_key (exactly 64 hex characters) in secrets.yml.
+        quiet: true
+
+    # The database directory is left out: the PostgreSQL image sets its owner.
+    - name: Ensure directories exist
+      become: true
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ bookorbit_user_id }}"
+        group: "{{ bookorbit_group_id }}"
+        mode: '0755'
+      loop:
+        - "{{ bookorbit_data_directory }}"
+        - "{{ bookorbit_app_directory }}"
+        - "{{ bookorbit_upload_directory }}"
+
+    - name: Check whether the books directory exists
+      become: true
+      ansible.builtin.stat:
+        path: "{{ bookorbit_books_directory }}"
+      register: bookorbit_books_stat
+
+    # An existing library keeps its owner and mode.
+    - name: Create the books directory if missing
+      become: true
+      ansible.builtin.file:
+        path: "{{ bookorbit_books_directory }}"
+        state: directory
+        owner: "{{ bookorbit_user_id }}"
+        group: "{{ bookorbit_group_id }}"
+        mode: '0755'
+      when: not bookorbit_books_stat.stat.exists
+
+    - name: Copy Docker Compose template
+      ansible.builtin.template:
+        src: docker-compose.yaml.j2
+        dest: "{{ bookorbit_compose_file }}"
+        mode: '0600'
+
+    - name: Start bookorbit
+      community.docker.docker_compose_v2:
+        project_src: "{{ bookorbit_data_directory }}"
+        state: present
+
+- name: Remove bookorbit containers if not enabled
+  community.docker.docker_container:
+    name: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ bookorbit_container_name }}"
+    - "{{ bookorbit_db_container_name }}"
+  when: not bookorbit_enabled | bool

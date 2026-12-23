@@ -1,0 +1,97 @@
+services:
+  bookorbit:
+    container_name: {{ bookorbit_container_name }}
+    image: "{{ bookorbit_image_name }}:{{ bookorbit_image_version }}"
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+    depends_on:
+      bookorbit-db:
+        condition: service_healthy
+    volumes:
+      - "{{ bookorbit_app_directory }}:/data:rw"
+      - "{{ bookorbit_books_directory }}:/books:{{ 'ro' if bookorbit_trial | bool else 'rw' }}"
+      - "{{ bookorbit_upload_directory }}:/bookdock:rw"
+{% if bookorbit_extra_volumes is defined %}
+{% for volume in bookorbit_extra_volumes %}
+      - "{{ volume }}"
+{% endfor %}
+{% endif %}
+    ports:
+      - "{{ bookorbit_port }}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      TZ: "{{ timezone }}"
+      PUID: "{{ bookorbit_user_id }}"
+      PGID: "{{ bookorbit_group_id }}"
+      APP_URL: "https://{{ bookorbit_hostname }}.{{ ansible_nas_domain }}"
+      POSTGRES_HOST: bookorbit-db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: "{{ bookorbit_db_name }}"
+      POSTGRES_USER: "{{ bookorbit_db_user }}"
+      POSTGRES_PASSWORD: {{ bookorbit_db_password | replace('$', '$$') | to_json }}
+      JWT_SECRET: {{ bookorbit_jwt_secret | replace('$', '$$') | to_json }}
+      SETUP_BOOTSTRAP_TOKEN: {{ bookorbit_setup_token | replace('$', '$$') | to_json }}
+      MIGRATION_ENCRYPTION_KEY: "{{ bookorbit_migration_encryption_key }}"
+      NODE_MAX_OLD_SPACE_SIZE: auto
+      LIBRARY_BROWSE_ROOT: /books
+      BOOK_DOCK_PATH: /bookdock
+    restart: unless-stopped
+    labels:
+      traefik.enable: "{{ bookorbit_available_externally | string }}"
+      # The app is on two networks; Traefik must use the shared one.
+      traefik.docker.network: "{{ bookorbit_network_name }}"
+      traefik.http.routers.bookorbit.rule: "Host(`{{ bookorbit_hostname }}.{{ ansible_nas_domain }}`)"
+      traefik.http.routers.bookorbit.tls: true
+      traefik.http.services.bookorbit.loadbalancer.server.port: "3000"
+    deploy:
+      resources:
+        limits:
+          cpus: '{{ bookorbit_cpu }}'
+          memory: {{ bookorbit_memory }}
+    networks:
+      - internal
+      - {{ bookorbit_network_name }}
+
+  bookorbit-db:
+    container_name: {{ bookorbit_db_container_name }}
+    image: "{{ bookorbit_db_image_name }}:{{ bookorbit_db_image_version }}"
+    volumes:
+      - "{{ bookorbit_db_directory }}:/var/lib/postgresql/data"
+    environment:
+      POSTGRES_DB: "{{ bookorbit_db_name }}"
+      POSTGRES_USER: "{{ bookorbit_db_user }}"
+      POSTGRES_PASSWORD: {{ bookorbit_db_password | replace('$', '$$') | to_json }}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U {{ bookorbit_db_user }} -d {{ bookorbit_db_name }}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '{{ bookorbit_db_cpu }}'
+          memory: {{ bookorbit_db_memory }}
+    networks:
+      - internal
+
+networks:
+  internal:
+  {{ bookorbit_network_name }}:
+    external: true

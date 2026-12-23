@@ -1,0 +1,48 @@
+---
+bookorbit_enabled: false
+bookorbit_available_externally: false
+
+# Trial next to another app that manages the same books: BookOrbit gets the
+# books read-only, and Transmission does not copy downloads to it.
+bookorbit_trial: false
+
+# directories
+bookorbit_data_directory: "{{ docker_home }}/media/bookorbit"
+bookorbit_app_directory: "{{ bookorbit_data_directory }}/app"
+bookorbit_db_directory: "{{ bookorbit_data_directory }}/postgres"
+bookorbit_books_directory: "{{ bookorbit_data_directory }}/books"
+# Drop folder for new books. Must not contain, or sit inside, the books directory.
+bookorbit_upload_directory: "{{ bookorbit_data_directory }}/uploads"
+bookorbit_compose_file: "{{ bookorbit_data_directory }}/docker-compose.yaml"
+
+# uid / gid
+bookorbit_user_id: "{{ default_owner }}"
+bookorbit_group_id: "{{ default_group }}"
+
+# network
+bookorbit_port: "6061"
+bookorbit_hostname: "bookorbit"
+bookorbit_network_name: docker_network
+
+# docker
+bookorbit_container_name: "bookorbit"
+bookorbit_image_name: "ghcr.io/bookorbit/bookorbit"
+# image: ghcr.io/bookorbit/bookorbit
+bookorbit_image_version: "3.13.0"
+
+# database
+# The tag starts with the PostgreSQL major version on purpose. With a tag such
+# as 1.0.0-pg18-trixie, scripts/check-image-updates.py would take pg19 for a
+# minor update and write it, and PostgreSQL 19 cannot open data written by 18.
+bookorbit_db_container_name: "bookorbit-db"
+bookorbit_db_image_name: "pgvector/pgvector"
+# image: pgvector/pgvector
+bookorbit_db_image_version: "pg18-trixie@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d"
+bookorbit_db_name: "bookorbit"
+bookorbit_db_user: "bookorbit"
+
+# specs
+bookorbit_memory: 2G
+bookorbit_cpu: 2
+bookorbit_db_memory: 1G
+bookorbit_db_cpu: 1
