@@ -2,6 +2,14 @@
 
 Runs [BookOrbit](https://bookorbit.app), the successor of BookLore, with its own PostgreSQL database.
 
+## Requirements
+
+- **CPU:** the server must support `x86-64-v2` (`grep -m1 -o sse4_2 /proc/cpuinfo` prints `sse4_2`).
+  Otherwise the app restarts in a loop with "Unsupported CPU". In a virtual machine, pass the host's
+  CPU through instead of using the default virtual CPU.
+- **Drop folder on NFS:** if the share does not let root write (`root_squash`), the role cannot create
+  `bookorbit_upload_directory`. Create it first, as the role's user, with mode `0775`.
+
 ## Settings
 
 All variables are in `defaults/main.yml`. The ones you will usually set:
