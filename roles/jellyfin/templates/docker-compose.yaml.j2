@@ -7,6 +7,9 @@ services:
     volumes:
       - {{ jellyfin_config_directory }}:/config
       - {{ jellyfin_cache_directory }}:/cache
+{% if jellyfin_transcode_directory is defined %}
+      - {{ jellyfin_transcode_directory }}:/cache/transcodes
+{% endif %}
       - {{ jellyfin_video_directory }}:/media
       - {{ jellyfin_series_directory }}:/series
 {% if jellyfin_extra_volumes is defined %}
