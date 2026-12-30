@@ -8,6 +8,9 @@ jellyfin_cache_directory: "{{ jellyfin_data_directory }}/cache"
 jellyfin_config_directory: "{{ jellyfin_data_directory }}/config"
 jellyfin_video_directory: "{{ downloads_folder }}/videos"
 jellyfin_series_directory: "{{ downloads_folder }}/series"
+# optional: keep temporary playback files (several GB per 4K video) on another
+# disk; unset, they stay in the cache directory
+# jellyfin_transcode_directory: /mnt/big-disk/jellyfin-transcodes
 
 # network
 jellyfin_hostname: "jellyfin"

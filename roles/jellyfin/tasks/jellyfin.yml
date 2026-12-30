@@ -14,6 +14,14 @@
         - "{{ jellyfin_cache_directory }}"
         - "{{ jellyfin_config_directory }}"
 
+    # no become: root may not be allowed to create folders on an NFS share
+    - name: Ensure transcode directory exists
+      ansible.builtin.file:
+        path: "{{ jellyfin_transcode_directory }}"
+        state: directory
+        mode: "0755"
+      when: jellyfin_transcode_directory is defined
+
     - name: Copy Docker Compose template
       template:
         src: docker-compose.yaml.j2
