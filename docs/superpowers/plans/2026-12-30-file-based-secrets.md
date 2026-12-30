@@ -27,6 +27,6 @@
 - [x] **2. Pattern and docs.** `sample_service`, README, CLAUDE.md.
 - [x] **3. Local checks.** `--syntax-check`; render every template and run `docker compose config -q`; the Review Focus cases against throwaway folders and containers.
 - [x] **4. Server checks.** Compare the hash of each value in use with the new file's value; `--check` without `--diff`.
-- [ ] **5. Apply, after approval.** mariadb first, then the others. Check: containers healthy, logins to the database work, no secret in `docker inspect`, a second run changes nothing, `--check --diff` prints no secret.
+- [x] **5. Apply, after approval.** mariadb first, then the others. Check: containers healthy, logins to the database work, no secret in `docker inspect`, a second run changes nothing, `--check --diff` prints no secret.
 
 **Rollback:** check out the previous roles and apply them again.
