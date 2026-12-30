@@ -15,6 +15,10 @@ services:
       - CALIBRE_ENABLED={{ (calibre_enabled | default(false) | bool) | ternary('true','false') }}
       - BOOKLORE_ENABLED={{ (booklore_enabled | default(false) | bool) | ternary('true','false') }}
       - EXTRA_ENABLED={{ (extra_book_copy_enabled | default(false) | bool) | ternary('true','false') }}
+{% if (bookorbit_enabled | default(false) | bool) and not (bookorbit_trial | default(false) | bool) %}
+      - BOOKORBIT_UPLOAD_FOLDER=/bookorbit-uploads
+      - BOOKORBIT_ENABLED=true
+{% endif %}
     volumes:
       - ./config:/config
       - {{ downloads_folder }}:/downloads
@@ -22,6 +26,9 @@ services:
       - {{ calibre_upload_directory }}:/calibre-uploads
       - {{ booklore_upload_directory }}:/booklore-uploads
       - {{ extra_book_upload_directory }}:/extra-uploads
+{% if (bookorbit_enabled | default(false) | bool) and not (bookorbit_trial | default(false) | bool) %}
+      - {{ bookorbit_upload_directory }}:/bookorbit-uploads
+{% endif %}
     ports:
       - {{ transmission_port }}:9091
       - 51413:51413

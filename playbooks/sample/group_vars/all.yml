@@ -66,6 +66,13 @@ booklore_enabled: false
 booklore_upload_directory: "{{ downloads_folder }}/booklore-upload"
 extra_book_upload_directory: "{{ downloads_folder }}/extra-upload"
 
+##### BookOrbit #####
+bookorbit_enabled: false
+bookorbit_books_directory: "{{ data_directory }}/books"
+bookorbit_upload_directory: "{{ downloads_folder }}/bookorbit-upload"
+# Trial next to another book app: books read-only, no Transmission downloads.
+# bookorbit_trial: true
+
 ##### Homepage #####
 homepage_network_name: docker_network
 

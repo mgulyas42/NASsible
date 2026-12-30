@@ -56,6 +56,16 @@ The user wants to see every playbook run Claude makes, dry runs included:
 
 One-off read-only `ansible -m shell` queries can stay in Claude's shell; show their relevant output in the reply.
 
+## Development workflow (Superpowers)
+
+`.claude/settings.json` enables the `superpowers` plugin for this project. These rules take precedence over its skills:
+
+- Use brainstorming, a design doc and a written plan for new services and for changes to networking, backups or stored data. Skip them for version bumps, single settings and small fixes: branch, dry run, apply, PR.
+- Don't create git worktrees. `playbooks/nas_vm` is gitignored, so a worktree would lack the inventory, settings and secrets. Work on a feature branch in the main checkout.
+- There is no test suite, so test-driven development does not apply to roles and playbooks. Verify with `--syntax-check`, then `--check --diff`, then check the affected services after applying. Every plan names these checks and how to roll back.
+- Never apply a playbook to the server without the user's approval; approval of a design or plan is not approval to apply.
+- Designs go to `docs/superpowers/specs/` and plans to `docs/superpowers/plans/`. The repo is public: no IP addresses, domains, secrets, or details of what the server runs in them.
+
 ## Layout and how the pieces fit
 
 - `playbooks/sample/` is the only tracked playbook. `.gitignore` ignores every other `playbooks/*` directory, so a real deployment (e.g. `playbooks/nas_vm/`) lives untracked in the same tree with its own `inventory`, `group_vars/all.yml` and vault-encrypted `secrets.yml`. Never commit those.

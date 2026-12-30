@@ -13,6 +13,7 @@ List of applications and features that the script can install.
 - Startup script of your own run at boot, e.g. Claude Code sessions in tmux (`startup`)
 
 ### Media
+- BookOrbit
 - Calibre
 - Jellyfin
 - Jackett
@@ -83,6 +84,10 @@ ansible-galaxy install -r requirements.yml
    photoprism_admin_password:
    nextcloud_db_user_password:
    cloudflare_tunnel_token:
+   bookorbit_db_password:
+   bookorbit_jwt_secret:
+   bookorbit_setup_token:
+   bookorbit_migration_encryption_key:
    ```
 
    Fill in the values only for the services you enable. Leave the others as empty strings.
