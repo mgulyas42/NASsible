@@ -71,13 +71,17 @@ services:
     depends_on:
       - homeassistant
     restart: unless-stopped
-    privileged: true
     network_mode: host
+    # Not privileged: it cannot change kernel settings, so the role turns on IP
+    # forwarding on the host. It does not start without these two capabilities.
+    cap_drop:
+      - ALL
     cap_add:
-      - NET_ADMIN
+      - NET_ADMIN  # creates the Thread interface, routes and firewall rules
+      - NET_RAW    # sends and receives IPv6 router advertisements
     devices:
-      - /dev/net/tun:/dev/net/tun
-      - "{{ homeassistant_thread_border_router_device }}:{{ homeassistant_thread_border_router_device }}"
+      - /dev/net/tun:/dev/net/tun  # the Thread interface
+      - "{{ homeassistant_thread_border_router_device }}:{{ homeassistant_thread_border_router_device }}"  # the radio
     volumes:
       - /var/lib/otbr:/data             # persist OTBR state
     environment:
