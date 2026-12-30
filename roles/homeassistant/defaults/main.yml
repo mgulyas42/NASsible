@@ -28,6 +28,14 @@ homeassistant_zigbee2mqtt_image_version: "2.14.4"
 homeassistant_zigbee2mqtt_frontend_port: "8079"
 homeassistant_zigbee2mqtt_device: "/dev/ttyACM0"
 homeassistant_zigbee2mqtt_adapter_by_id: ""
+# Every device message is logged at info under z2m:mqtt; warning hides those and
+# keeps the other messages. Log to the container only, not also to files.
+# Zigbee2MQTT writes both into configuration.yaml when it starts, so to undo them
+# set other values here; removing them changes nothing.
+homeassistant_zigbee2mqtt_log_levels:
+  "z2m:mqtt": warning
+homeassistant_zigbee2mqtt_log_output:
+  - console
 
 homeassistant_matter_enabled: false
 homeassistant_matter_image_name: "ghcr.io/home-assistant-libs/python-matter-server"

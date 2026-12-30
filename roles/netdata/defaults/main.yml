@@ -5,6 +5,13 @@ netdata_enabled: false
 # directories
 netdata_data_directory: "{{ docker_home }}/netdata"
 netdata_compose_file: "{{ netdata_data_directory }}/docker-compose.yaml"
+netdata_config_file: "{{ netdata_data_directory }}/netdata.conf"
+# Netdata logs an error every minute if this directory is missing.
+netdata_scripts_directory: "{{ netdata_data_directory }}/scripts.d"
+
+# "none" turns off the log line for every web request;
+# /var/log/netdata/access.log turns it on again.
+netdata_access_log: none
 
 # docker
 netdata_container_name: "netdata"

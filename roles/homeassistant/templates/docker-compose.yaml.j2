@@ -41,6 +41,8 @@ services:
       - "{{ homeassistant_zigbee2mqtt_frontend_port }}:8080"
     environment:
       TZ: "{{ timezone }}"
+      ZIGBEE2MQTT_CONFIG_ADVANCED_LOG_NAMESPACED_LEVELS: '{{ homeassistant_zigbee2mqtt_log_levels | to_json }}'
+      ZIGBEE2MQTT_CONFIG_ADVANCED_LOG_OUTPUT: '{{ homeassistant_zigbee2mqtt_log_output | to_json }}'
     devices:
       - "{{ homeassistant_zigbee2mqtt_adapter_by_id | default(homeassistant_zigbee2mqtt_device, true) if (homeassistant_zigbee2mqtt_adapter_by_id | length) > 0 else homeassistant_zigbee2mqtt_device }}:{{ homeassistant_zigbee2mqtt_device }}"
     networks:
