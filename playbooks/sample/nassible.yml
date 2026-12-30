@@ -10,7 +10,7 @@
     - role: docker
     - role: logging
     - role: dotfiles
-    - role: claude_tmux
+    - role: startup
     - role: calibre
     - role: adguard
     - role: transmission

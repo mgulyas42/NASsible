@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Startup script {{ startup_script_dest }}
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=%h
+ExecStart=%h/{{ startup_script_dest }}
+{% if startup_stop_command %}
+ExecStop=/bin/sh -c '{{ startup_stop_command }}'
+{% endif %}
+
+[Install]
+WantedBy=default.target

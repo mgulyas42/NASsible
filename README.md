@@ -10,7 +10,7 @@ List of applications and features that the script can install.
 
 ### General
 - Docker (`docker`, `geerlingguy.docker`)
-- Claude Code sessions in tmux, started at boot (`claude_tmux`)
+- Startup script of your own run at boot, e.g. Claude Code sessions in tmux (`startup`)
 
 ### Media
 - Calibre
