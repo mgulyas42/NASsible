@@ -1,0 +1,69 @@
+---
+- name: Claude tmux sessions
+  vars:
+    claude_tmux_user: "{{ ansible_facts['user_id'] }}"
+    claude_tmux_unit_dir: "{{ ansible_facts['env']['HOME'] }}/.config/systemd/user"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts['user_uid'] }}"
+  block:
+    - name: Start Claude tmux sessions
+      when: claude_tmux_enabled | bool
+      block:
+        - name: Install tmux
+          become: true
+          ansible.builtin.apt:
+            name: tmux
+            state: present
+
+        # Lingering starts the user's systemd instance at boot, without a login.
+        - name: Enable lingering for {{ claude_tmux_user }}
+          become: true
+          ansible.builtin.command: loginctl enable-linger {{ claude_tmux_user }}
+          args:
+            creates: "/var/lib/systemd/linger/{{ claude_tmux_user }}"
+
+        - name: Create systemd user unit directory
+          ansible.builtin.file:
+            path: "{{ claude_tmux_unit_dir }}"
+            state: directory
+            mode: "0755"
+
+        - name: Render Claude tmux user service
+          ansible.builtin.template:
+            src: claude-tmux.service.j2
+            dest: "{{ claude_tmux_unit_dir }}/{{ claude_tmux_service_name }}.service"
+            mode: "0644"
+          register: claude_tmux_unit
+
+        # Not restarted on change: that would kill running Claude sessions.
+        # The new unit applies at the next boot or `systemctl --user restart`.
+        # In check mode a new unit is not written yet, so systemd cannot find it.
+        - name: Enable and start Claude tmux user service
+          when: not (ansible_check_mode and claude_tmux_unit.changed)
+          ansible.builtin.systemd_service:
+            name: "{{ claude_tmux_service_name }}"
+            scope: user
+            enabled: true
+            state: started
+            daemon_reload: "{{ claude_tmux_unit.changed }}"
+
+    - name: Stop Claude tmux sessions
+      when: not (claude_tmux_enabled | bool)
+      block:
+        - name: Check for Claude tmux user service
+          ansible.builtin.stat:
+            path: "{{ claude_tmux_unit_dir }}/{{ claude_tmux_service_name }}.service"
+          register: claude_tmux_unit_file
+
+        - name: Stop and disable Claude tmux user service
+          when: claude_tmux_unit_file.stat.exists
+          ansible.builtin.systemd_service:
+            name: "{{ claude_tmux_service_name }}"
+            scope: user
+            enabled: false
+            state: stopped
+
+        - name: Remove Claude tmux user service
+          ansible.builtin.file:
+            path: "{{ claude_tmux_unit_dir }}/{{ claude_tmux_service_name }}.service"
+            state: absent

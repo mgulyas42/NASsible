@@ -1,0 +1,28 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Claude Code sessions in tmux session "{{ claude_tmux_session_name }}"
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=%h
+# A tmux session of this name that already runs (e.g. started by hand) is left as it is.
+# Panes run a login shell so PATH (~/.local/bin) matches an SSH login, and drop to a
+# shell when claude exits instead of closing. Pane names must not contain spaces or quotes.
+ExecStart=/bin/sh -c '\
+  tmux has-session -t {{ claude_tmux_session_name }} 2>/dev/null && exit 0; \
+{% for pane in claude_tmux_panes %}
+{% set dir = pane.dir | regex_replace('^~', '$HOME') %}
+{% set name = pane.name | default((pane.dir | regex_replace('/+$', '') | basename) or 'home', true) | regex_replace('^~$', 'home') %}
+{% set cmd = claude_tmux_command ~ ((' --remote-control ' ~ name) if (pane.remote_control | default(claude_tmux_remote_control)) | bool else '') %}
+{% if loop.first %}
+  tmux new-session -d -s {{ claude_tmux_session_name }} -c "{{ dir }}" "bash -lc \\"{{ cmd }}; exec bash -l\\"" && \
+{% else %}
+  tmux split-window -t {{ claude_tmux_session_name }} -h -c "{{ dir }}" "bash -lc \\"{{ cmd }}; exec bash -l\\"" && \
+{% endif %}
+{% endfor %}
+  tmux select-layout -t {{ claude_tmux_session_name }} even-horizontal'
+ExecStop=/usr/bin/tmux kill-session -t {{ claude_tmux_session_name }}
+
+[Install]
+WantedBy=default.target

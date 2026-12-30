@@ -99,3 +99,15 @@ ansible_nas_email: duckdns_email
 # dotfiles_templates:
 #   - src: "{{ playbook_dir }}/templates/bashrc.j2"
 #     dest: .bashrc
+
+##### Claude tmux #####
+# Claude Code sessions in split tmux panes, started at boot: `tmux attach -t claude`.
+# Claude Code must already be installed for the Ansible user.
+claude_tmux_enabled: false
+# Remote Control lets claude.ai/code and the Claude app drive the sessions.
+claude_tmux_remote_control: true
+# claude_tmux_panes:
+#   - dir: "~"
+#   - dir: "~/projects"
+#     name: projects          # Remote Control session name (default: directory name)
+#     remote_control: false   # per-pane override
