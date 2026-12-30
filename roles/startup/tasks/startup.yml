@@ -1,0 +1,85 @@
+---
+- name: Startup script
+  vars:
+    startup_user: "{{ ansible_facts['user_id'] }}"
+    startup_home: "{{ ansible_facts['env']['HOME'] }}"
+    startup_unit_file: "{{ ansible_facts['env']['HOME'] }}/.config/systemd/user/{{ startup_service_name }}.service"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts['user_uid'] }}"
+  block:
+    - name: Run startup script at boot
+      when: startup_enabled | bool
+      block:
+        - name: Check that a startup script is given
+          ansible.builtin.assert:
+            that: startup_script_src | length > 0
+            fail_msg: "startup_enabled is true but startup_script_src is empty"
+
+        - name: Install packages the startup script needs
+          when: startup_packages | length > 0
+          become: true
+          ansible.builtin.apt:
+            name: "{{ startup_packages }}"
+            state: present
+
+        # Lingering starts the user's systemd instance at boot, without a login.
+        - name: Enable lingering for {{ startup_user }}
+          become: true
+          ansible.builtin.command: loginctl enable-linger {{ startup_user }}
+          args:
+            creates: "/var/lib/systemd/linger/{{ startup_user }}"
+
+        - name: Create startup script and unit directories
+          ansible.builtin.file:
+            path: "{{ item }}"
+            state: directory
+            mode: "0755"
+          loop:
+            - "{{ (startup_home ~ '/' ~ startup_script_dest) | dirname }}"
+            - "{{ startup_unit_file | dirname }}"
+
+        - name: Render startup script
+          ansible.builtin.template:
+            src: "{{ startup_script_src }}"
+            dest: "{{ startup_home }}/{{ startup_script_dest }}"
+            mode: "0755"
+
+        - name: Render startup user service
+          ansible.builtin.template:
+            src: startup.service.j2
+            dest: "{{ startup_unit_file }}"
+            mode: "0644"
+          register: startup_unit
+
+        # Not restarted on change: that would stop what the script started.
+        # Changes apply at the next boot or `systemctl --user restart <service>`.
+        # In check mode a new unit is not written yet, so systemd cannot find it.
+        - name: Enable and start startup user service
+          when: not (ansible_check_mode and startup_unit.changed)
+          ansible.builtin.systemd_service:
+            name: "{{ startup_service_name }}"
+            scope: user
+            enabled: true
+            state: started
+            daemon_reload: "{{ startup_unit.changed }}"
+
+    - name: Remove startup service
+      when: not (startup_enabled | bool)
+      block:
+        - name: Check for startup user service
+          ansible.builtin.stat:
+            path: "{{ startup_unit_file }}"
+          register: startup_unit_stat
+
+        - name: Stop and disable startup user service
+          when: startup_unit_stat.stat.exists
+          ansible.builtin.systemd_service:
+            name: "{{ startup_service_name }}"
+            scope: user
+            enabled: false
+            state: stopped
+
+        - name: Remove startup user service
+          ansible.builtin.file:
+            path: "{{ startup_unit_file }}"
+            state: absent

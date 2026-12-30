@@ -1,0 +1,26 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Runs at boot as the Ansible user (startup role). Loads ~/.profile so PATH
+# (~/.local/bin) matches an SSH login. Not `bash -l`: its ~/.bash_logout fails
+# without a terminal and the service would report a failure.
+# Example: Claude Code with Remote Control in two split tmux panes; attach with `tmux attach -t claude`.
+[ -f "$HOME/.profile" ] && . "$HOME/.profile"
+set -eu
+
+session=claude
+dirs=("$HOME" "$HOME/projects")
+
+# A session that already runs (e.g. started by hand) is left as it is.
+tmux has-session -t "$session" 2>/dev/null && exit 0
+
+for i in "${!dirs[@]}"; do
+  dir=${dirs[$i]}
+  # The pane drops to a shell when claude exits, instead of closing.
+  cmd="claude --remote-control $(basename "$dir"); exec bash -l"
+  if [ "$i" -eq 0 ]; then
+    tmux new-session -d -s "$session" -c "$dir" "bash -lc '$cmd'"
+  else
+    tmux split-window -t "$session" -h -c "$dir" "bash -lc '$cmd'"
+  fi
+done
+tmux select-layout -t "$session" even-horizontal

@@ -1,0 +1,19 @@
+---
+# Runs a script of your own at boot as the Ansible user, through a systemd user
+# service with lingering, so no login is needed. Each playbook passes its own
+# script template, e.g.:
+#
+# startup_enabled: true
+# startup_script_src: "{{ playbook_dir }}/templates/startup.sh.j2"
+#
+# The script runs once per boot (oneshot) and may leave processes behind, such
+# as a detached tmux session; they keep running while the service is active.
+startup_enabled: false
+startup_script_src: ""
+# Relative to the Ansible user's home directory.
+startup_script_dest: .local/bin/startup.sh
+# Optional command run when the service stops (e.g. `tmux kill-session -t work`).
+startup_stop_command: ""
+# Apt packages the script needs (e.g. [tmux]).
+startup_packages: []
+startup_service_name: startup

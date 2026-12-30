@@ -99,3 +99,10 @@ ansible_nas_email: duckdns_email
 # dotfiles_templates:
 #   - src: "{{ playbook_dir }}/templates/bashrc.j2"
 #     dest: .bashrc
+
+##### Startup #####
+# Script of your own run at boot as the Ansible user (systemd user service).
+startup_enabled: false
+# startup_script_src: "{{ playbook_dir }}/templates/startup.sh.j2"
+# startup_packages: [tmux]
+# startup_stop_command: "tmux kill-session -t claude"
