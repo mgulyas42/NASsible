@@ -1,0 +1,37 @@
+---
+seerr_enabled: false
+seerr_available_externally: false
+
+# directories
+seerr_data_directory: "{{ docker_home }}/media/seerr"
+seerr_config_directory: "{{ seerr_data_directory }}/config"
+seerr_compose_file: "{{ seerr_data_directory }}/docker-compose.yaml"
+
+# Seerr replaces Jellyseerr. If it has no settings yet and this directory holds
+# a Jellyseerr installation, its settings and database are copied, and Seerr
+# upgrades the copy when it first starts. The originals are never changed.
+seerr_jellyseerr_config_directory: "{{ docker_home }}/media/jellyseerr/config"
+seerr_jellyseerr_container_name: "jellyseerr"
+
+# uid / gid the container runs as
+seerr_user_id: "{{ default_owner }}"
+seerr_group_id: "{{ default_group }}"
+
+# network
+seerr_port: "5055"
+seerr_hostname: "seerr"
+
+# docker
+seerr_container_name: "seerr"
+seerr_image_name: "ghcr.io/seerr-team/seerr"
+# image: ghcr.io/seerr-team/seerr
+seerr_image_version: "v3.5.2"
+
+# error, warn, info or debug. Without this setting Seerr logs at debug, which
+# is thousands of lines a day.
+seerr_log_level: info
+
+# specs
+seerr_memory: 500M
+seerr_cpu: 1
+seerr_network_name: docker_network

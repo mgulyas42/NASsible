@@ -1,0 +1,43 @@
+services:
+  seerr:
+    container_name: {{ seerr_container_name }}
+    image: "{{ seerr_image_name }}:{{ seerr_image_version }}"
+    init: true
+    user: "{{ seerr_user_id }}:{{ seerr_group_id }}"
+    # The image starts this through npm, which then stays in memory for nothing.
+    command: ["node", "dist/index.js"]
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - "{{ seerr_config_directory }}:/app/config:rw"
+    ports:
+      - "{{ seerr_port }}:5055"
+    environment:
+      TZ: "{{ timezone }}"
+      LOG_LEVEL: "{{ seerr_log_level }}"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5055/api/v1/settings/public"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 3s
+    labels:
+      traefik.enable: "{{ seerr_available_externally | string }}"
+      traefik.http.routers.seerr.rule: "Host(`{{ seerr_hostname }}.{{ ansible_nas_domain }}`)"
+      traefik.http.routers.seerr.tls: true
+      traefik.http.services.seerr.loadbalancer.server.port: "5055"
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '{{ seerr_cpu }}'
+          memory: {{ seerr_memory }}
+    networks:
+      - {{ seerr_network_name }}
+
+networks:
+  {{ seerr_network_name }}:
+    external: true
