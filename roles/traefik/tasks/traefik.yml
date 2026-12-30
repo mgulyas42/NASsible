@@ -27,7 +27,9 @@
     - name: Start traefik
       community.docker.docker_compose_v2:
         project_src: "{{ traefik_data_directory }}"
-        state: present        
+        state: present
+        # Compose does not notice when only the content of the file changed.
+        recreate: "{{ 'always' if template_config is changed else 'auto' }}"
   when: traefik_enabled is true
 
 - name: Stop traefik

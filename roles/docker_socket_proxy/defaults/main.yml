@@ -1,0 +1,52 @@
+---
+# Whoever can use the Docker socket controls the host. Services that only need
+# to read from Docker get a proxy each, which allows just the calls listed here.
+# The traefik, netdata and homepage roles run this role themselves.
+
+# directories
+docker_socket_proxy_data_directory: "{{ docker_home }}/docker-socket-proxy"
+docker_socket_proxy_compose_file: "{{ docker_socket_proxy_data_directory }}/docker-compose.yaml"
+# One folder per service, holding its docker.sock
+docker_socket_proxy_directory: "{{ docker_socket_proxy_data_directory }}/sockets"
+# Where a service mounts its folder. It mounts the folder, not the file, because
+# the proxy creates a new file each time it starts.
+docker_socket_proxy_mount: /var/run/docker-proxy
+
+# uid / gid the proxies run as, and that own the socket files
+docker_socket_proxy_user_id: "65534"
+docker_socket_proxy_group_id: "65534"
+
+# docker
+docker_socket_proxy_container_prefix: "docker-socket-proxy"
+docker_socket_proxy_image_name: "wollomatic/socket-proxy"
+# image: wollomatic/socket-proxy
+docker_socket_proxy_image_version: "1.14.0"
+
+# paths: the GET calls a service may make, as regular expressions. They must
+# match the whole path; the API version in front is optional.
+# Never allow containers/.*: that includes reading files inside containers.
+docker_socket_proxy_clients:
+  - name: traefik
+    enabled: "{{ traefik_enabled | default(false) | bool }}"
+    paths:
+      - version
+      - events
+      - containers/json
+      - containers/[a-zA-Z0-9_.-]+/json
+  - name: netdata
+    enabled: "{{ netdata_enabled | default(false) | bool }}"
+    paths:
+      - info
+      - images/json
+      - containers/json
+      - containers/[a-zA-Z0-9_.-]+/json
+  - name: homepage
+    enabled: "{{ homepage_enabled | default(false) | bool }}"
+    paths:
+      - containers/json
+      - containers/[a-zA-Z0-9_.-]+/json
+      - containers/[a-zA-Z0-9_.-]+/stats
+
+# specs, per proxy
+docker_socket_proxy_memory: 64m
+docker_socket_proxy_cpu: 0.5

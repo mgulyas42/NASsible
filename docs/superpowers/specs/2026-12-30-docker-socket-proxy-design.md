@@ -28,10 +28,12 @@ The lists come from the clients' source code. Testing each client against its pr
 
 ## Design
 
-- **New role `docker_socket_proxy`**, before the services that use it. One compose project with one proxy for each enabled service. Disabling a service removes its proxy; with none enabled, the project is removed.
-- **Each proxy** has no network, a read-only filesystem, no capabilities and `no-new-privileges`. It runs as an unprivileged user in the `docker` group, with a small memory limit.
-- **Socket files:** each proxy writes `docker.sock` into its own folder under the role's data directory. The folder and socket are open only to the proxy's user and the `docker` group, whose members can use the real socket anyway.
+- **New role `docker_socket_proxy`.** One compose project with one proxy for each enabled service. Disabling a service removes its proxy; with none enabled, the project is removed.
+- **Each proxy** has no network, a read-only filesystem, no capabilities and `no-new-privileges`. It runs as an unprivileged user with a small memory limit, and has the `docker` group only to open the real socket.
+- **Socket files:** each proxy writes `docker.sock` into its own folder under the role's data directory. The folder and socket are open only to the proxy's own user and group (65534), so a service does not need the `docker` group.
 - **Services** mount that folder read-only, not the file, so they find the new socket after a proxy restart. Their Docker address is set to it: `endpoint` in Traefik's configuration, `DOCKER_HOST` for Netdata, `docker.yaml` for Homepage.
+- **Netdata** also sees the host's filesystem under `/host/root`, including the real socket. That path is covered with `/dev/null`, or it could go around its proxy.
+- **The three roles depend on the new role** (`meta/main.yml`), so the proxy is there first, also when only one service is applied.
 - **If Docker's socket stops answering,** the proxy stops itself and Docker restarts it.
 - **Traefik** is recreated when its configuration changes, because Compose does not notice that. Sites are unreachable for a few seconds.
 
@@ -47,7 +49,7 @@ The lists come from the clients' source code. Testing each client against its pr
 - Through each proxy, write calls and reading files or logs are refused.
 - Traefik has the same routes as before, also after a proxy restart and a host reboot.
 - Netdata shows container names and Homepage shows container status (tested locally if they are disabled on the server).
-- The sample playbook, its settings, the README and `CLAUDE.md` include the role.
+- The README and `CLAUDE.md` describe the role. The sample playbook needs no entry, because the three roles pull it in.
 
 ## Rollback
 

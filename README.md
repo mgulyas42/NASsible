@@ -29,6 +29,7 @@ List of applications and features that the script can install.
 - Transmission
 - Traefik (using self-signed cert)
    - [SELF_SIGNED_CERT.md](SELF_SIGNED_CERT.md)
+- Docker socket proxy (gives Traefik, Netdata and Homepage read-only, filtered access to Docker)
 - Tailscale
 - Wireguard
 - Cloudflare

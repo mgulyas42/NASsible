@@ -1,0 +1,2 @@
+---
+- import_tasks: docker_socket_proxy.yml

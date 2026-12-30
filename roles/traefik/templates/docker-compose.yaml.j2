@@ -24,4 +24,4 @@ services:
     volumes:
       - "{{ traefik_data_directory }}/traefik.toml:/etc/traefik/traefik.toml:ro"
       - "{{ traefik_data_directory }}/certs:/certs:ro"
-      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+      - "{{ docker_socket_proxy_directory }}/traefik:{{ docker_socket_proxy_mount }}:ro"

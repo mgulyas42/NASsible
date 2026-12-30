@@ -1,0 +1,64 @@
+---
+- name: List the services that need a proxy
+  ansible.builtin.set_fact:
+    docker_socket_proxy_enabled_clients: "{{ docker_socket_proxy_clients | selectattr('enabled') | list }}"
+
+- name: Start the Docker socket proxies
+  when: docker_socket_proxy_enabled_clients | length > 0
+  block:
+    - name: Look up the docker group
+      ansible.builtin.getent:
+        database: group
+        key: docker
+
+    - name: Ensure directories exist
+      become: true
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ default_owner }}"
+        group: "{{ default_group }}"
+        mode: '0755'
+      loop:
+        - "{{ docker_socket_proxy_data_directory }}"
+        - "{{ docker_socket_proxy_directory }}"
+      register: docker_socket_proxy_directories
+
+    - name: Ensure socket directories exist
+      become: true
+      ansible.builtin.file:
+        path: "{{ docker_socket_proxy_directory }}/{{ item.name }}"
+        state: directory
+        owner: "{{ docker_socket_proxy_user_id }}"
+        group: "{{ docker_socket_proxy_group_id }}"
+        mode: '0750'
+      loop: "{{ docker_socket_proxy_enabled_clients }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Copy Docker Compose template
+      ansible.builtin.template:
+        src: docker-compose.yaml.j2
+        dest: "{{ docker_socket_proxy_compose_file }}"
+
+    # Orphans are the proxies of services that have been disabled.
+    # In a dry run the directory may not exist yet.
+    - name: Start the proxies
+      community.docker.docker_compose_v2:
+        project_src: "{{ docker_socket_proxy_data_directory }}"
+        state: present
+        remove_orphans: true
+        wait: true
+        wait_timeout: 60
+      when: not (ansible_check_mode and docker_socket_proxy_directories is changed)
+
+- name: Stop the Docker socket proxies
+  when: docker_socket_proxy_enabled_clients | length == 0
+  block:
+    - name: Remove the proxies
+      community.docker.docker_container:
+        name: "{{ docker_socket_proxy_container_prefix }}-{{ item.name }}"
+        state: absent
+      loop: "{{ docker_socket_proxy_clients }}"
+      loop_control:
+        label: "{{ item.name }}"
