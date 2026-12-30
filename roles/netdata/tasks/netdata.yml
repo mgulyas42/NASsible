@@ -1,14 +1,24 @@
 ---
 - name: Start netdata
   block:
-    - name: Ensure data directory exists
+    - name: Ensure directories exist
       become: true
       ansible.builtin.file:
-        path: "{{ netdata_data_directory }}"
+        path: "{{ item }}"
         state: directory
         owner: "{{ netdata_user_id }}"
         group: "{{ netdata_group_id }}"
         mode: '0755'
+      loop:
+        - "{{ netdata_data_directory }}"
+        - "{{ netdata_scripts_directory }}"
+
+    - name: Copy Netdata configuration
+      ansible.builtin.template:
+        src: netdata.conf.j2
+        dest: "{{ netdata_config_file }}"
+        mode: '0644'
+      register: netdata_config_result
 
     - name: Copy Docker Compose template
       template:
@@ -19,6 +29,8 @@
       community.docker.docker_compose_v2:
         project_src: "{{ netdata_data_directory }}"
         state: present
+        # Compose does not notice when only the content of the file changed.
+        recreate: "{{ 'always' if netdata_config_result is changed else 'auto' }}"
   when: netdata_enabled | bool
 
 - name: Stop netdata if not enabled

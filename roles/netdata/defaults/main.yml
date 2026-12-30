@@ -5,11 +5,18 @@ netdata_enabled: false
 # directories
 netdata_data_directory: "{{ docker_home }}/netdata"
 netdata_compose_file: "{{ netdata_data_directory }}/docker-compose.yaml"
+netdata_config_file: "{{ netdata_data_directory }}/netdata.conf"
+# Netdata logs an error every minute if this directory is missing.
+netdata_scripts_directory: "{{ netdata_data_directory }}/scripts.d"
+
+# "none" turns off the log line for every web request;
+# /var/log/netdata/access.log turns it on again.
+netdata_access_log: none
 
 # docker
 netdata_container_name: "netdata"
 netdata_image_name: "netdata/netdata"
 # image: netdata/netdata
-netdata_image_version: "latest@sha256:4f965c8fb323e6815f4a7bbf847cf86d27ae2089feb9f0c6658b732c5990bebb"
+netdata_image_version: "latest@sha256:3fbbe3a0e9e22476b1272d8c3e8b892f5606f87f4b967540109faa16d537734c"
 netdata_user_id: "{{ default_owner }}"
 netdata_group_id: "{{ default_group }}"
