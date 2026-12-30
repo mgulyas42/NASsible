@@ -32,6 +32,28 @@
         src: docker-compose.yaml.j2
         dest: "{{ homeassistant_compose_file }}"
 
+    # The Thread border router forwards between the Thread network and the LAN,
+    # and cannot set this itself. Same file as OpenThread's setup-host script.
+    # It stays when the router is disabled: Docker needs forwarding as well.
+    - name: Enable IP forwarding for the Thread border router
+      become: true
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/60-otbr-ip-forward.conf
+        content: |
+          net.ipv6.conf.all.forwarding = 1
+          net.ipv4.ip_forward = 1
+        owner: root
+        group: root
+        mode: '0644'
+      register: homeassistant_ip_forward
+      when: homeassistant_thread_border_router_enabled | bool
+
+    - name: Apply IP forwarding
+      become: true
+      ansible.builtin.command: sysctl -p /etc/sysctl.d/60-otbr-ip-forward.conf
+      changed_when: true
+      when: homeassistant_ip_forward is changed
+
     - name: Start homeassistant
       community.docker.docker_compose_v2:
         project_src: "{{ homeassistant_data_directory }}"
