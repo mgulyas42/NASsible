@@ -21,6 +21,10 @@ jellyseerr_image_name: "fallenbagel/jellyseerr"
 # image: fallenbagel/jellyseerr
 jellyseerr_image_version: "2.7.3"
 
+# error, warn, info or debug. Without this setting Jellyseerr logs at debug,
+# which is thousands of lines a day.
+jellyseerr_log_level: info
+
 # specs
 jellyseerr_memory: 500M
 jellyseerr_cpu: 1

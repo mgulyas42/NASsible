@@ -8,6 +8,7 @@ services:
         - "{{ jellyseerr_port }}:5055"
     environment:
         TZ: "{{ timezone }}"
+        LOG_LEVEL: "{{ jellyseerr_log_level }}"
         PUID: "{{ jellyseerr_user_id }}"
         PGID: "{{ jellyseerr_group_id }}"
     labels:

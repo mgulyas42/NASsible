@@ -12,6 +12,8 @@ services:
       - apparmor:unconfined
     volumes:
       - netdataconfig:/etc/netdata
+      - "{{ netdata_config_file }}:/etc/netdata/netdata.conf:ro"
+      - "{{ netdata_scripts_directory }}:/etc/netdata/scripts.d:ro"
       - netdatalib:/var/lib/netdata
       - netdatacache:/var/cache/netdata
       - /:/host/root:ro,rslave
