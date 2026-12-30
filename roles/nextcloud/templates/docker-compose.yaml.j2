@@ -29,13 +29,23 @@ services:
     environment:
       PUID: {{ nextcloud_user_id }}
       PGID: {{ nextcloud_group_id }}
-      MYSQL_DATABASE: {{ mysql_nextcloud_db }}
-      MYSQL_PASSWORD: {{ nextcloud_db_user_password }}
-      MYSQL_USER: {{ nextcloud_db_username }}
+      MYSQL_DATABASE_FILE: /run/secrets/nextcloud_db_name
+      MYSQL_USER_FILE: /run/secrets/nextcloud_db_user
+      MYSQL_PASSWORD_FILE: /run/secrets/nextcloud_db_password
       MYSQL_HOST: mariadb
+    secrets:
+      - nextcloud_db_name
+      - nextcloud_db_user
+      - nextcloud_db_password
     networks:
       - {{ nextcloud_network_name }}     
     
+secrets:
+{% for secret in nextcloud_secrets %}
+  {{ secret.name }}:
+    file: "{{ nextcloud_secrets_directory }}/{{ secret.name }}"
+{% endfor %}
+
 networks:
   {{ nextcloud_network_name }}:
     external: true

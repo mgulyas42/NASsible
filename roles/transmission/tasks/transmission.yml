@@ -45,6 +45,30 @@
       dest: "{{ transmission_directory }}/config/"
       mode: '0755'
 
+  - name: Ensure secrets directory exists
+    become: true
+    ansible.builtin.file:
+      path: "{{ transmission_secrets_directory }}"
+      state: directory
+      owner: "{{ transmission_user_id }}"
+      group: "{{ transmission_group_id }}"
+      mode: '0700'
+    register: transmission_secrets_directory_result
+
+  # In a dry run the directory may not exist yet.
+  - name: Write secret files
+    become: true
+    ansible.builtin.copy:
+      content: "{{ item.value | string }}"
+      dest: "{{ transmission_secrets_directory }}/{{ item.name }}"
+      owner: "{{ transmission_user_id }}"
+      group: "{{ transmission_group_id }}"
+      mode: '0600'
+    loop: "{{ transmission_secrets }}"
+    no_log: true
+    register: transmission_secrets_result
+    when: not (ansible_check_mode and transmission_secrets_directory_result is changed)
+
   - name: Copy Docker Compose template
     template:
       src: docker-compose.yaml.j2
@@ -60,6 +84,7 @@
       dest: "{{ transmission_directory }}/config/settings.json.ansible"
       mode: '0600'
     check_mode: false
+    diff: false  # contains the password hash
 
   - name: Check whether Transmission settings differ
     ansible.builtin.copy:
@@ -67,6 +92,7 @@
       dest: "{{ transmission_directory }}/config/settings.json"
       remote_src: true
     check_mode: true
+    diff: false
     register: transmission_settings_check
 
   - name: Stop Transmission before replacing its settings
@@ -81,11 +107,14 @@
       dest: "{{ transmission_directory }}/config/settings.json"
       remote_src: true
     when: transmission_settings_check is changed
+    diff: false
 
   - name: Start Transmission
     community.docker.docker_compose_v2:
       project_src: "{{ transmission_directory }}"
       state: present
+      # Compose does not notice when only the content of a secret file changed.
+      recreate: "{{ 'always' if transmission_secrets_result is changed else 'auto' }}"
 
 - name: Stop Transmission if not enabled
   when: not transmission_enabled | bool

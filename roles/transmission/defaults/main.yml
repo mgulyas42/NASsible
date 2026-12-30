@@ -11,6 +11,12 @@ transmission_config_directory: "{{ transmission_directory }}/config"
 transmission_upload_directory: "{{ transmission_directory }}/uploads"
 transmission_plugins_directory: "{{ transmission_directory }}/plugins"
 transmission_watch_directory: "{{ torrents_root }}"
+
+# secrets: written to one file each and mounted at /run/secrets/<name>
+transmission_secrets_directory: "{{ transmission_directory }}/secrets"
+transmission_secrets:
+  - name: transmission_rpc_password
+    value: "{{ transmission_rpc_password_hash }}"
 extra_book_copy_enabled: false
 
 # Transmission stores the RPC password as '{' + sha1(password + salt) + salt and

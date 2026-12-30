@@ -42,13 +42,18 @@ services:
       POSTGRES_PORT: "5432"
       POSTGRES_DB: "{{ bookorbit_db_name }}"
       POSTGRES_USER: "{{ bookorbit_db_user }}"
-      POSTGRES_PASSWORD: {{ bookorbit_db_password | replace('$', '$$') | to_json }}
-      JWT_SECRET: {{ bookorbit_jwt_secret | replace('$', '$$') | to_json }}
-      SETUP_BOOTSTRAP_TOKEN: {{ bookorbit_setup_token | replace('$', '$$') | to_json }}
-      MIGRATION_ENCRYPTION_KEY: "{{ bookorbit_migration_encryption_key }}"
+      POSTGRES_PASSWORD_FILE: /run/secrets/bookorbit_db_password
+      JWT_SECRET_FILE: /run/secrets/bookorbit_jwt_secret
+      SETUP_BOOTSTRAP_TOKEN_FILE: /run/secrets/bookorbit_setup_token
+      MIGRATION_ENCRYPTION_KEY_FILE: /run/secrets/bookorbit_migration_encryption_key
       NODE_MAX_OLD_SPACE_SIZE: auto
       LIBRARY_BROWSE_ROOT: /books
       BOOK_DOCK_PATH: /bookdock
+    secrets:
+      - bookorbit_db_password
+      - bookorbit_jwt_secret
+      - bookorbit_setup_token
+      - bookorbit_migration_encryption_key
     restart: unless-stopped
     labels:
       traefik.enable: "{{ bookorbit_available_externally | string }}"
@@ -74,8 +79,10 @@ services:
     environment:
       POSTGRES_DB: "{{ bookorbit_db_name }}"
       POSTGRES_USER: "{{ bookorbit_db_user }}"
-      POSTGRES_PASSWORD: {{ bookorbit_db_password | replace('$', '$$') | to_json }}
+      POSTGRES_PASSWORD_FILE: /run/secrets/bookorbit_db_password
       PGDATA: /var/lib/postgresql/data/pgdata
+    secrets:
+      - bookorbit_db_password
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U {{ bookorbit_db_user }} -d {{ bookorbit_db_name }}"]
       interval: 10s
@@ -90,6 +97,12 @@ services:
           memory: {{ bookorbit_db_memory }}
     networks:
       - internal
+
+secrets:
+{% for secret in bookorbit_secrets %}
+  {{ secret.name }}:
+    file: "{{ bookorbit_secrets_directory }}/{{ secret.name }}"
+{% endfor %}
 
 networks:
   internal:

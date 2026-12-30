@@ -92,6 +92,8 @@ ansible-galaxy install -r requirements.yml
 
    Fill in the values only for the services you enable. Leave the others as empty strings.
 
+   MariaDB, Nextcloud, PhotoPrism, Transmission and BookOrbit read their secrets from files instead of environment variables: the role writes them to a private `secrets/` folder next to the service's compose file and mounts them with [Docker Compose secrets](https://docs.docker.com/compose/how-tos/use-secrets/). The files are not encrypted on the server, so root and members of the `docker` group can still read them.
+
 4. **Run the playbook**
    Apply your configuration to the node(s) with:
    ```bash

@@ -8,5 +8,16 @@ services:
       - "{{ sample_service_data_directory }}:/data"
     environment:
       - TZ={{ timezone }}
+      # Only works if the image can read this value from a file. Many images use
+      # a _FILE suffix, linuxserver images a FILE__ prefix.
+      - SAMPLE_PASSWORD_FILE=/run/secrets/sample_service_password
+    secrets:
+      - sample_service_password
     ports:
       - "12345:12345"
+
+secrets:
+{% for secret in sample_service_secrets %}
+  {{ secret.name }}:
+    file: "{{ sample_service_secrets_directory }}/{{ secret.name }}"
+{% endfor %}

@@ -8,3 +8,10 @@ sample_service_compose_file: "{{ sample_service_data_directory }}/docker-compose
 sample_service_image: "sample_service"
 sample_service_image_version: "latest"
 sample_service_container_name: "sample_service"
+
+# secrets: written to one file each and mounted at /run/secrets/<name>. Put the
+# values in secrets.yml, never here.
+sample_service_secrets_directory: "{{ sample_service_data_directory }}/secrets"
+sample_service_secrets:
+  - name: sample_service_password
+    value: "{{ sample_service_password }}"

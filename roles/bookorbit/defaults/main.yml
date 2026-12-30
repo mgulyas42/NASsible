@@ -15,6 +15,18 @@ bookorbit_books_directory: "{{ bookorbit_data_directory }}/books"
 bookorbit_upload_directory: "{{ bookorbit_data_directory }}/uploads"
 bookorbit_compose_file: "{{ bookorbit_data_directory }}/docker-compose.yaml"
 
+# secrets: written to one file each and mounted at /run/secrets/<name>
+bookorbit_secrets_directory: "{{ bookorbit_data_directory }}/secrets"
+bookorbit_secrets:
+  - name: bookorbit_db_password
+    value: "{{ bookorbit_db_password }}"
+  - name: bookorbit_jwt_secret
+    value: "{{ bookorbit_jwt_secret }}"
+  - name: bookorbit_setup_token
+    value: "{{ bookorbit_setup_token }}"
+  - name: bookorbit_migration_encryption_key
+    value: "{{ bookorbit_migration_encryption_key }}"
+
 # uid / gid
 bookorbit_user_id: "{{ default_owner }}"
 bookorbit_group_id: "{{ default_group }}"
