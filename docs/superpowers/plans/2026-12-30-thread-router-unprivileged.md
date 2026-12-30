@@ -25,7 +25,7 @@
 - [x] **1. Measure.** Pinned image with a simulated radio and a new Thread network, in its own network namespace. Compare `privileged` with dropped capabilities: agent becomes leader, `wpan0` has addresses, the same firewall rules and ipsets, a second simulated node joins and can be pinged, no refused operations in the log. Remove capabilities one at a time to find the smallest set.
 - [x] **2. Role.** `roles/homeassistant/templates/docker-compose.yaml.j2`: remove `privileged`, add `cap_drop: [ALL]` and the measured `cap_add` with comments. `roles/homeassistant/tasks/homeassistant.yml`: forwarding task, only when the router is enabled.
 - [x] **3. Check.** Syntax check, `docker compose config`, the Review Focus cases, dry run on the server.
-- [ ] **4. Apply, after approval.** Back up `/var/lib/otbr` first. Check: `privileged` is false, same Thread network, role `leader` or `router`, the SRP services and Matter nodes that were available before are available again, other containers not restarted, a repeat run changes nothing.
+- [x] **4. Apply, after approval.** Back up `/var/lib/otbr` first. Check: `privileged` is false, same Thread network, role `leader` or `router`, the SRP services and Matter nodes that were available before are available again, other containers not restarted, a repeat run changes nothing.
 - [ ] **5. Host reboot, after separate approval.** Repeat the checks of task 4.
 
 **Rollback:** check out the previous role and apply it again. The Thread network's data does not change; the backup is only for damage.
