@@ -1,6 +1,6 @@
 # bookorbit
 
-Runs [BookOrbit](https://bookorbit.app), the successor of BookLore, with its own PostgreSQL database.
+Runs [BookOrbit](https://bookorbit.app), with its own PostgreSQL database.
 
 ## Requirements
 
