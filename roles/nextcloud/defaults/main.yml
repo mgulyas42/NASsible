@@ -28,3 +28,15 @@ nextcloud_cpu: 2
 # database
 mysql_nextcloud_db: "nextcloud_db"
 nextcloud_db_username: nextcloud_user
+
+# secrets: written to one file each and mounted at /run/secrets/<name>
+nextcloud_secrets_directory: "{{ nextcloud_data_directory }}/secrets"
+# Nextcloud's automatic setup reads the database name and user from files only
+# when all three are files.
+nextcloud_secrets:
+  - name: nextcloud_db_name
+    value: "{{ mysql_nextcloud_db }}"
+  - name: nextcloud_db_user
+    value: "{{ nextcloud_db_username }}"
+  - name: nextcloud_db_password
+    value: "{{ nextcloud_db_user_password }}"

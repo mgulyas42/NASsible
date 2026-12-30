@@ -12,7 +12,9 @@ services:
     environment:
       MARIADB_AUTO_UPGRADE: "1"
       MARIADB_INITDB_SKIP_TZINFO: "1"
-      MARIADB_ROOT_PASSWORD: "{{ mariadb_root_password }}"
+      MARIADB_ROOT_PASSWORD_FILE: /run/secrets/mariadb_root_password
+    secrets:
+      - mariadb_root_password
     restart: unless-stopped
     deploy:
       resources:
@@ -21,6 +23,12 @@ services:
           memory: {{ mariadb_memory }} 
     networks:
       - {{ mariadb_network_name }} 
+
+secrets:
+{% for secret in mariadb_secrets %}
+  {{ secret.name }}:
+    file: "{{ mariadb_secrets_directory }}/{{ secret.name }}"
+{% endfor %}
 
 networks:
   {{ mariadb_network_name }}:

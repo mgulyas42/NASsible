@@ -18,6 +18,30 @@
         - "{{ nextcloud_config_directory }}/custom_apps"
         - "{{ nextcloud_config_directory }}/themes"
 
+    - name: Ensure secrets directory exists
+      become: true
+      ansible.builtin.file:
+        path: "{{ nextcloud_secrets_directory }}"
+        state: directory
+        owner: "{{ nextcloud_user_id }}"
+        group: "{{ nextcloud_group_id }}"
+        mode: '0700'
+      register: nextcloud_secrets_directory_result
+
+    # In a dry run the directory may not exist yet.
+    - name: Write secret files
+      become: true
+      ansible.builtin.copy:
+        content: "{{ item.value | string }}"
+        dest: "{{ nextcloud_secrets_directory }}/{{ item.name }}"
+        owner: "{{ nextcloud_user_id }}"
+        group: "{{ nextcloud_group_id }}"
+        mode: '0600'
+      loop: "{{ nextcloud_secrets }}"
+      no_log: true
+      register: nextcloud_secrets_result
+      when: not (ansible_check_mode and nextcloud_secrets_directory_result is changed)
+
     - name: Copy Docker Compose template
       template:
         src: docker-compose.yaml.j2
@@ -26,7 +50,9 @@
     - name: Start nextcloud
       community.docker.docker_compose_v2:
         project_src: "{{ nextcloud_data_directory }}"
-        state: present        
+        state: present
+        # Compose does not notice when only the content of a secret file changed.
+        recreate: "{{ 'always' if nextcloud_secrets_result is changed else 'auto' }}"
   when: nextcloud_enabled is true
 
 - name: Stop nextcloud

@@ -13,20 +13,52 @@
         - "{{ mariadb_data_directory }}"
         - "{{ mariadb_dbinit_directory }}"
 
+    - name: Ensure secrets directory exists
+      become: true
+      ansible.builtin.file:
+        path: "{{ mariadb_secrets_directory }}"
+        state: directory
+        owner: "{{ mariadb_user_id }}"
+        group: "{{ mariadb_group_id }}"
+        mode: '0700'
+      register: mariadb_secrets_directory_result
+
+    # In a dry run the directory may not exist yet.
+    - name: Write secret files
+      become: true
+      ansible.builtin.copy:
+        content: "{{ item.value | string }}"
+        dest: "{{ mariadb_secrets_directory }}/{{ item.name }}"
+        owner: "{{ mariadb_user_id }}"
+        group: "{{ mariadb_group_id }}"
+        mode: '0600'
+      loop: "{{ mariadb_secrets }}"
+      no_log: true
+      register: mariadb_secrets_result
+      when: not (ansible_check_mode and mariadb_secrets_directory_result is changed)
+
     - name: Copy Docker Compose template
       template:
         src: docker-compose.yaml.j2
         dest: "{{ mariadb_compose_file }}"
 
+    # Holds the database users' passwords; only MariaDB itself has to read it.
     - name: Copy initdb template
+      become: true
       template:
         src: init.sql.j2
         dest: "{{ mariadb_dbinit_directory }}/init.sql"
+        owner: "{{ mariadb_image_user_id }}"
+        group: "{{ mariadb_image_user_id }}"
+        mode: '0400'
+      no_log: true
 
     - name: Start mariadb
       community.docker.docker_compose_v2:
         project_src: "{{ mariadb_data_directory }}"
-        state: present        
+        state: present
+        # Compose does not notice when only the content of a secret file changed.
+        recreate: "{{ 'always' if mariadb_secrets_result is changed else 'auto' }}"
   when: mariadb_enabled is true
 
 - name: Stop mariadb

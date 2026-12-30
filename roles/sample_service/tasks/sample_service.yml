@@ -11,6 +11,30 @@
         group: "{{ sample_service_group_id }}"
         mode: '0755'
 
+    - name: Ensure secrets directory exists
+      become: true
+      ansible.builtin.file:
+        path: "{{ sample_service_secrets_directory }}"
+        state: directory
+        owner: "{{ sample_service_user_id }}"
+        group: "{{ sample_service_group_id }}"
+        mode: '0700'
+      register: sample_service_secrets_directory_result
+
+    # In a dry run the directory may not exist yet.
+    - name: Write secret files
+      become: true
+      ansible.builtin.copy:
+        content: "{{ item.value | string }}"
+        dest: "{{ sample_service_secrets_directory }}/{{ item.name }}"
+        owner: "{{ sample_service_user_id }}"
+        group: "{{ sample_service_group_id }}"
+        mode: '0600'
+      loop: "{{ sample_service_secrets }}"
+      no_log: true
+      register: sample_service_secrets_result
+      when: not (ansible_check_mode and sample_service_secrets_directory_result is changed)
+
     - name: Copy Docker Compose template
       template:
         src: docker-compose.yaml.j2
@@ -20,6 +44,8 @@
       community.docker.docker_compose_v2:
         project_src: "{{ sample_service_data_directory }}"
         state: present
+        # Compose does not notice when only the content of a secret file changed.
+        recreate: "{{ 'always' if sample_service_secrets_result is changed else 'auto' }}"
   when: sample_service_enabled | bool
 
 - name: Stop sample_service if not enabled

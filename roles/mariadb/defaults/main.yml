@@ -8,10 +8,18 @@ mariadb_data_directory: "{{ docker_home }}/media/mariadb"
 mariadb_config_directory: "{{ mariadb_data_directory }}/configs"
 mariadb_dbinit_directory: "{{ mariadb_data_directory }}/dbinit"
 
+# secrets: written to one file each and mounted at /run/secrets/<name>
+mariadb_secrets_directory: "{{ mariadb_data_directory }}/secrets"
+mariadb_secrets:
+  - name: mariadb_root_password
+    value: "{{ mariadb_root_password }}"
+
 # network
 mariadb_hostname: "mariadb"
 mariadb_user_id: "{{ default_owner }}"
 mariadb_group_id: "{{ default_group }}"
+# user the image runs the database as
+mariadb_image_user_id: "999"
 mariadb_network_name: docker_network
 
 # docker

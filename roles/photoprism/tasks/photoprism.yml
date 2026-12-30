@@ -14,6 +14,30 @@
         - "{{ photoprism_original_directory }}"
         - "{{ photoprism_cache_directory }}"
 
+    - name: Ensure secrets directory exists
+      become: true
+      ansible.builtin.file:
+        path: "{{ photoprism_secrets_directory }}"
+        state: directory
+        owner: "{{ photoprism_user_id }}"
+        group: "{{ photoprism_group_id }}"
+        mode: '0700'
+      register: photoprism_secrets_directory_result
+
+    # In a dry run the directory may not exist yet.
+    - name: Write secret files
+      become: true
+      ansible.builtin.copy:
+        content: "{{ item.value | string }}"
+        dest: "{{ photoprism_secrets_directory }}/{{ item.name }}"
+        owner: "{{ photoprism_user_id }}"
+        group: "{{ photoprism_group_id }}"
+        mode: '0600'
+      loop: "{{ photoprism_secrets }}"
+      no_log: true
+      register: photoprism_secrets_result
+      when: not (ansible_check_mode and photoprism_secrets_directory_result is changed)
+
     - name: Copy Docker Compose template
       template:
         src: docker-compose.yaml.j2
@@ -22,7 +46,9 @@
     - name: Start photoprism
       community.docker.docker_compose_v2:
         project_src: "{{ photoprism_data_directory }}"
-        state: present        
+        state: present
+        # Compose does not notice when only the content of a secret file changed.
+        recreate: "{{ 'always' if photoprism_secrets_result is changed else 'auto' }}"
   when: photoprism_enabled is true
 
 - name: Stop photoprism

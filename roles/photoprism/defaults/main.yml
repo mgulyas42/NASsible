@@ -7,6 +7,14 @@ photoprism_data_directory: "{{ docker_home }}/media/photoprism"
 photoprism_cache_directory: "{{ photoprism_data_directory }}/cache"
 photoprism_original_directory: "{{ photoprism_data_directory }}/original"
 
+# secrets: written to one file each and mounted at /run/secrets/<name>
+photoprism_secrets_directory: "{{ photoprism_data_directory }}/secrets"
+photoprism_secrets:
+  - name: photoprism_admin_password
+    value: "{{ photoprism_admin_password }}"
+  - name: photoprism_db_password
+    value: "{{ photoprism_db_user_password }}"
+
 # network
 photoprism_hostname: "photoprism"
 photoprism_port: "2342"

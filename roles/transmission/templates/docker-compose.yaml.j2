@@ -7,7 +7,7 @@ services:
       - PGID={{ transmission_group_id }}
       - TZ={{ timezone }}
       - USER={{ transmission_user }}
-      - PASS={{ transmission_rpc_password_hash }}
+      - FILE__PASS=/run/secrets/transmission_rpc_password
       - BOOK_DOWNLOAD_FOLDER={{ transmission_book_download_folder }}
       - CALIBRE_UPLOAD_FOLDER=/calibre-uploads
       - EXTRA_UPLOAD_FOLDER=/extra-uploads
@@ -17,6 +17,8 @@ services:
       - BOOKORBIT_UPLOAD_FOLDER=/bookorbit-uploads
       - BOOKORBIT_ENABLED=true
 {% endif %}
+    secrets:
+      - transmission_rpc_password
     volumes:
       - ./config:/config
       - {{ downloads_folder }}:/downloads
@@ -43,6 +45,12 @@ services:
           memory: {{ transmission_memory }}
     networks:
       - {{ transmission_network_name }}
+
+secrets:
+{% for secret in transmission_secrets %}
+  {{ secret.name }}:
+    file: "{{ transmission_secrets_directory }}/{{ secret.name }}"
+{% endfor %}
 
 networks:
   {{ transmission_network_name }}:

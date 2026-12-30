@@ -21,7 +21,7 @@ services:
       traefik.http.services.photoprism.loadbalancer.server.port: "2342"
     environment:
       PHOTOPRISM_ADMIN_USER: "{{ photoprism_admin_user }}"
-      PHOTOPRISM_ADMIN_PASSWORD: "{{ photoprism_admin_password }}"
+      PHOTOPRISM_ADMIN_PASSWORD_FILE: /run/secrets/photoprism_admin_password
       PHOTOPRISM_SITE_URL: "http://localhost:2342/" 
       PHOTOPRISM_ORIGINALS_LIMIT: 30000
       PHOTOPRISM_HTTP_COMPRESSION: "gzip"
@@ -34,12 +34,15 @@ services:
       PHOTOPRISM_DATABASE_SERVER: "mariadb:3306"
       PHOTOPRISM_DATABASE_NAME: "{{ photoprism_db_name }}"
       PHOTOPRISM_DATABASE_USER: "{{ photoprism_db_user_name }}"
-      PHOTOPRISM_DATABASE_PASSWORD: "{{ photoprism_db_user_password }}"
+      PHOTOPRISM_DATABASE_PASSWORD_FILE: /run/secrets/photoprism_db_password
       PHOTOPRISM_SITE_CAPTION: "{{ photoprism_site_name }}"
       PHOTOPRISM_FFMPEG_ENCODER: "software"
       PHOTOPRISM_INIT: "https gpu tensorflow"
       PHOTOPRISM_UID: {{ photoprism_user_id }}
       PHOTOPRISM_GID: {{ photoprism_group_id }}
+    secrets:
+      - photoprism_admin_password
+      - photoprism_db_password
     working_dir: "/photoprism"
     restart: unless-stopped
     user: {{ photoprism_user_id }}:{{ photoprism_group_id }}
@@ -49,6 +52,12 @@ services:
 
     networks:
       - {{ photoprism_network_name }} 
+
+secrets:
+{% for secret in photoprism_secrets %}
+  {{ secret.name }}:
+    file: "{{ photoprism_secrets_directory }}/{{ secret.name }}"
+{% endfor %}
 
 networks:
   {{ photoprism_network_name }}:
