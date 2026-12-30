@@ -10,10 +10,8 @@ services:
       - PASS={{ transmission_rpc_password_hash }}
       - BOOK_DOWNLOAD_FOLDER={{ transmission_book_download_folder }}
       - CALIBRE_UPLOAD_FOLDER=/calibre-uploads
-      - BOOKLORE_UPLOAD_FOLDER=/booklore-uploads
       - EXTRA_UPLOAD_FOLDER=/extra-uploads
       - CALIBRE_ENABLED={{ (calibre_enabled | default(false) | bool) | ternary('true','false') }}
-      - BOOKLORE_ENABLED={{ (booklore_enabled | default(false) | bool) | ternary('true','false') }}
       - EXTRA_ENABLED={{ (extra_book_copy_enabled | default(false) | bool) | ternary('true','false') }}
 {% if (bookorbit_enabled | default(false) | bool) and not (bookorbit_trial | default(false) | bool) %}
       - BOOKORBIT_UPLOAD_FOLDER=/bookorbit-uploads
@@ -24,7 +22,6 @@ services:
       - {{ downloads_folder }}:/downloads
       - {{ downloads_folder }}/watch:/watch
       - {{ calibre_upload_directory }}:/calibre-uploads
-      - {{ booklore_upload_directory }}:/booklore-uploads
       - {{ extra_book_upload_directory }}:/extra-uploads
 {% if (bookorbit_enabled | default(false) | bool) and not (bookorbit_trial | default(false) | bool) %}
       - {{ bookorbit_upload_directory }}:/bookorbit-uploads

@@ -5,7 +5,6 @@ torrent_path="$TR_TORRENT_DIR/$TR_TORRENT_NAME"
 
 # Normalize booleans to lowercase for reliable comparisons
 calibre_enabled_lc=$(printf '%s' "${CALIBRE_ENABLED}" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')
-booklore_enabled_lc=$(printf '%s' "${BOOKLORE_ENABLED}" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')
 bookorbit_enabled_lc=$(printf '%s' "${BOOKORBIT_ENABLED}" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')
 extra_enabled_lc=$(printf '%s' "${EXTRA_ENABLED}" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')
 
@@ -17,10 +16,6 @@ if [[ -n "$BOOK_DOWNLOAD_FOLDER" && "$TR_TORRENT_DIR" == *"/$BOOK_DOWNLOAD_FOLDE
   should_copy=0
   if [[ -n "$CALIBRE_UPLOAD_FOLDER" && "$calibre_enabled_lc" == "true" ]]; then
     dests+=("$CALIBRE_UPLOAD_FOLDER")
-    should_copy=1
-  fi
-  if [[ -n "$BOOKLORE_UPLOAD_FOLDER" && "$booklore_enabled_lc" == "true" ]]; then
-    dests+=("$BOOKLORE_UPLOAD_FOLDER")
     should_copy=1
   fi
   if [[ -n "$BOOKORBIT_UPLOAD_FOLDER" && "$bookorbit_enabled_lc" == "true" ]]; then
