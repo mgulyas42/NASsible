@@ -21,7 +21,7 @@ List of applications and features that the script can install.
 - Radarr
 - Sonarr
 - Overseerr
-- Jellyseerr
+- Seerr (takes over an existing Jellyseerr)
 
 ### Utilities & Network
 - Adguard (⚠ uses ports 80, 443, 53; may conflict with nginx/traefik. Recommended to run on a separate device or VM)

@@ -1,0 +1,83 @@
+---
+- name: Start seerr
+  when: seerr_enabled | bool
+  block:
+    - name: Ensure directories exist
+      become: true
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+        owner: "{{ seerr_user_id }}"
+        group: "{{ seerr_group_id }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - { path: "{{ seerr_data_directory }}", mode: '0755' }
+        # Seerr's settings hold the API keys of the other services.
+        - { path: "{{ seerr_config_directory }}", mode: '0700' }
+      register: seerr_directories
+
+    - name: Copy Docker Compose template
+      ansible.builtin.template:
+        src: docker-compose.yaml.j2
+        dest: "{{ seerr_compose_file }}"
+
+    # Before Jellyseerr is stopped, so that a failed download leaves it running.
+    - name: Pull image
+      community.docker.docker_image_pull:
+        name: "{{ seerr_image_name }}:{{ seerr_image_version }}"
+        pull: not_present
+
+    # It uses the same port, and its database must not change while it is copied.
+    - name: Remove the Jellyseerr container
+      community.docker.docker_container:
+        name: "{{ seerr_jellyseerr_container_name }}"
+        state: absent
+
+    - name: Check for Seerr settings
+      become: true
+      ansible.builtin.stat:
+        path: "{{ seerr_config_directory }}/settings.json"
+      register: seerr_settings
+
+    - name: Check for Jellyseerr settings
+      become: true
+      ansible.builtin.stat:
+        path: "{{ seerr_jellyseerr_config_directory }}/settings.json"
+      register: seerr_jellyseerr_settings
+
+    # settings.json goes last: it marks the copy as complete, so an interrupted
+    # run copies everything again.
+    - name: Copy Jellyseerr data
+      become: true
+      ansible.builtin.copy:
+        remote_src: true
+        src: "{{ seerr_jellyseerr_config_directory }}/{{ item }}"
+        dest: "{{ seerr_config_directory }}/"
+        owner: "{{ seerr_user_id }}"
+        group: "{{ seerr_group_id }}"
+        directory_mode: '0755'
+        mode: '0600'
+      loop:
+        - db
+        - settings.json
+      diff: false
+      when:
+        - not seerr_settings.stat.exists
+        - seerr_jellyseerr_settings.stat.exists
+
+    # In a dry run the directory may not exist yet.
+    - name: Start seerr
+      community.docker.docker_compose_v2:
+        project_src: "{{ seerr_data_directory }}"
+        state: present
+        wait: true
+        wait_timeout: 180
+      when: not (ansible_check_mode and seerr_directories is changed)
+
+- name: Stop seerr
+  when: not seerr_enabled | bool
+  block:
+    - name: Stop seerr
+      community.docker.docker_container:
+        name: "{{ seerr_container_name }}"
+        state: absent
