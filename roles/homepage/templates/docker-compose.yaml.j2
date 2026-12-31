@@ -4,7 +4,7 @@ services:
     image: {{ homepage_image_name }}:{{ homepage_image_tag }}
     volumes:
       - "{{ homepage_data_directory }}:/app/config"
-      - "/var/run/docker.sock:/var/run/docker.sock"
+      - "{{ docker_socket_proxy_directory }}/homepage:{{ docker_socket_proxy_mount }}:ro"
     environment:
       TZ: "{{ timezone }}"
     ports:

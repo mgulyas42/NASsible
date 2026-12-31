@@ -1,0 +1,41 @@
+services:
+{% for client in docker_socket_proxy_enabled_clients %}
+  {{ client.name }}:
+    image: {{ docker_socket_proxy_image_name }}:{{ docker_socket_proxy_image_version }}
+    container_name: {{ docker_socket_proxy_container_prefix }}-{{ client.name }}
+    restart: unless-stopped
+    user: "{{ docker_socket_proxy_user_id }}:{{ docker_socket_proxy_group_id }}"
+    group_add:
+      - "{{ ansible_facts.getent_group['docker'][1] }}"  # docker: opens the real socket
+    # Reachable only through the socket file.
+    network_mode: none
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges
+    command:
+      - '-proxysocketendpoint=/sockets/docker.sock'
+      - '-proxysocketendpointfilemode=0660'
+      - '-allowHEAD=/_ping'
+      - '-allowGET=(/v1\.[0-9]+)?/(_ping|{{ client.paths | join('|') }})'
+      # Stop when Docker's socket no longer answers, so that Docker starts it again.
+      - '-watchdoginterval=60'
+      - '-stoponwatchdog'
+      - '-allowhealthcheck'
+    healthcheck:
+      test: ["CMD", "./healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+      start_interval: 1s
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - "{{ docker_socket_proxy_directory }}/{{ client.name }}:/sockets"
+    deploy:
+      resources:
+        limits:
+          cpus: '{{ docker_socket_proxy_cpu }}'
+          memory: {{ docker_socket_proxy_memory }}
+{% endfor %}

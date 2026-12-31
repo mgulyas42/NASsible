@@ -1,0 +1,4 @@
+---
+# Gives this service its filtered access to Docker.
+dependencies:
+  - role: docker_socket_proxy

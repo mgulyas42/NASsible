@@ -10,6 +10,9 @@ services:
       - SYS_ADMIN
     security_opt:
       - apparmor:unconfined
+    environment:
+      DOCKER_HOST: "unix://{{ docker_socket_proxy_mount }}/docker.sock"
+      PGID: "{{ docker_socket_proxy_group_id }}"  # group of that socket
     volumes:
       - netdataconfig:/etc/netdata
       - "{{ netdata_config_file }}:/etc/netdata/netdata.conf:ro"
@@ -24,7 +27,9 @@ services:
       - /sys:/host/sys:ro
       - /etc/os-release:/host/etc/os-release:ro
       - /var/log:/host/var/log:ro
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - "{{ docker_socket_proxy_directory }}/netdata:{{ docker_socket_proxy_mount }}:ro"
+      # Hides the real Docker socket, which /host/root would show.
+      - /dev/null:/host/root/run/docker.sock:ro
       - /run/dbus:/run/dbus:ro
 
 volumes:
