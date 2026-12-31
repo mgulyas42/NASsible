@@ -32,7 +32,7 @@
 - [x] **2. Services.** Traefik, Netdata, Homepage: `meta/main.yml` dependency, folder mount, Docker address; Traefik recreated when its configuration changes. Check each against its proxy locally: routes, container names, container status and usage.
 - [x] **3. Documentation.** README, `CLAUDE.md`.
 - [x] **4. Dry run** on the server, then the Review Focus cases locally.
-- [ ] **5. Apply, after approval.** Back up the two old Traefik files first. Check: same routes as before, refused write calls, no other container with the real socket, a repeat run changes nothing.
+- [x] **5. Apply, after approval.** Back up the two old Traefik files first. Check: same routes as before, refused write calls, no other container with the real socket, a repeat run changes nothing.
 - [ ] **6. Host reboot, after separate approval.** Repeat the checks of task 5.
 
 **Rollback:** check out the previous roles and apply them again.
