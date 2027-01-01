@@ -14,9 +14,7 @@ plugin "Tasks CalDAV Sync" can filter on.
     nextcloud-tasks.py meetings [--days 7]
     nextcloud-tasks.py done <id>              id as shown by list; the start is enough
 
-Markdown tasks cannot hold a due time, so a time goes into the title as
-"⏰ 14:00", next to a due date without a time. Obsidian then shows it, and an
-automation can read it.
+A due time is kept in Nextcloud; Obsidian shows only the date.
 
 There is no delete command on purpose. The login is read from
 ~/.config/nextcloud-tasks.env, which only its owner may read:
@@ -256,13 +254,13 @@ def show(task):
 
 
 def due_moment(value):
-    """A day, or a day and a time: (date, "HH:MM" or "")."""
+    """A day, or a day and a time: (datetime, whether it has a time)."""
     for form in ("%Y-%m-%d", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M"):
         try:
             found = datetime.strptime(value, form)
         except ValueError:
             continue
-        return found.date(), f"{found:%H:%M}" if "%H" in form else ""
+        return found, "%H" in form
     raise argparse.ArgumentTypeError(f"'{value}' is not YYYY-MM-DD or 'YYYY-MM-DD HH:MM'")
 
 
@@ -317,20 +315,22 @@ def main():
 
     elif args.command == "add":
         name, href = cloud.project(args.project)
-        day, clock = args.due or (None, "")
-        title = f"{args.title} ⏰ {clock}" if clock else args.title
-        if clock and datetime.fromisoformat(f"{day} {clock}").replace(tzinfo=zone) < datetime.now(timezone.utc):
+        due, timed = args.due or (None, False)
+        if timed and due.replace(tzinfo=zone) < datetime.now(timezone.utc):
             fail("the due time is in the past")
-        lines = [f"SUMMARY:{escape(title)}", f"CATEGORIES:{escape(slug(name))}", "STATUS:NEEDS-ACTION"]
-        if day:
-            lines.append(f"DUE;VALUE=DATE:{day:%Y%m%d}")
+        lines = [f"SUMMARY:{escape(args.title)}", f"CATEGORIES:{escape(slug(name))}", "STATUS:NEEDS-ACTION"]
+        if timed:
+            # Local time, not UTC: the Obsidian plugin takes the date as written.
+            lines.append(f"DUE;TZID={zone.key}:{due:%Y%m%dT%H%M%S}")
+        elif due:
+            lines.append(f"DUE;VALUE=DATE:{due:%Y%m%d}")
         if args.priority:
             lines.append(f"PRIORITY:{PRIORITIES[args.priority]}")
         if args.note:
             lines.append(f"DESCRIPTION:{escape(args.note)}")
         uid, ics = build("VTODO", lines)
         cloud.create(href, uid, ics)
-        print(f"added to {name}: {title}  id:{uid[:8]}")
+        print(f"added to {name}: {args.title}" + (f", due {due:%Y-%m-%d %H:%M}" if timed else "") + f"  id:{uid[:8]}")
 
     elif args.command == "meeting":
         name, href = cloud.project(args.project)
