@@ -7,11 +7,16 @@ plugin "Tasks CalDAV Sync" can filter on.
 
     nextcloud-tasks.py projects
     nextcloud-tasks.py add "Project A" "Call the plumber" --due 2030-01-31 --priority high
+    nextcloud-tasks.py add "Project A" "Call the plumber" --due "2030-01-31 14:00"
     nextcloud-tasks.py meeting "Project A" "Planning" --start "2030-01-31 14:00" --minutes 30
     nextcloud-tasks.py list ["Project A"]     open tasks, most urgent first
     nextcloud-tasks.py next                   the first open task of each project
     nextcloud-tasks.py meetings [--days 7]
     nextcloud-tasks.py done <id>              id as shown by list; the start is enough
+
+Markdown tasks cannot hold a due time, so a time goes into the title as
+"⏰ 14:00", next to a due date without a time. Obsidian then shows it, and an
+automation can read it.
 
 There is no delete command on purpose. The login is read from
 ~/.config/nextcloud-tasks.env, which only its owner may read:
@@ -34,7 +39,7 @@ import urllib.parse
 import urllib.request
 import uuid
 import xml.etree.ElementTree as ET
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 CONFIG = os.environ.get("NEXTCLOUD_TASKS_CONFIG", "~/.config/nextcloud-tasks.env")
@@ -215,19 +220,19 @@ class Nextcloud:
         self.request("PUT", f"{href}{uid}.ics", ics,
                      Content_Type="text/calendar; charset=utf-8", If_None_Match="*")
 
-    def open_tasks(self, projects):
+    def open_tasks(self, projects, zone):
         tasks = []
         for name, href in projects:
             for entry, etag, ics in self.entries(href, "VTODO"):
                 todo = component(ics, "VTODO")
                 if text(todo, "STATUS") in ("COMPLETED", "CANCELLED") or "COMPLETED" in todo:
                     continue
-                due = text(todo, "DUE")[:8]
+                due, whole_day = moment(todo, "DUE", zone) if text(todo, "DUE") else (None, True)
                 priority = text(todo, "PRIORITY")
                 tasks.append({
                     "project": name, "href": entry, "etag": etag, "ics": ics,
                     "id": text(todo, "UID"), "title": text(todo, "SUMMARY"),
-                    "due": f"{due[:4]}-{due[4:6]}-{due[6:]}" if due else "",
+                    "due": f"{due:%Y-%m-%d}" + ("" if whole_day else f" {due:%H:%M}") if due else "",
                     "priority": int(priority) if priority.isdigit() and priority != "0" else 10})
         # Show as much of each id as is needed to tell it from the others.
         ids = [task["id"] for task in tasks]
@@ -248,6 +253,17 @@ def show(task):
     label = "" if level == 10 else "high" if level < 5 else "medium" if level == 5 else "low"
     extra = ", ".join(filter(None, [task["due"] and f"due {task['due']}", label]))
     print(f"[{task['project']}] {task['title']}" + (f" ({extra})" if extra else "") + f"  id:{task['short']}")
+
+
+def due_moment(value):
+    """A day, or a day and a time: (date, "HH:MM" or "")."""
+    for form in ("%Y-%m-%d", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M"):
+        try:
+            found = datetime.strptime(value, form)
+        except ValueError:
+            continue
+        return found.date(), f"{found:%H:%M}" if "%H" in form else ""
+    raise argparse.ArgumentTypeError(f"'{value}' is not YYYY-MM-DD or 'YYYY-MM-DD HH:MM'")
 
 
 def moment(properties, name, zone):
@@ -271,7 +287,7 @@ def main():
     add = commands.add_parser("add")
     add.add_argument("project")
     add.add_argument("title")
-    add.add_argument("--due", type=date.fromisoformat, metavar="YYYY-MM-DD")
+    add.add_argument("--due", type=due_moment, metavar="'YYYY-MM-DD [HH:MM]'")
     add.add_argument("--priority", choices=PRIORITIES)
     add.add_argument("--note", default="")
     meeting = commands.add_parser("meeting")
@@ -301,17 +317,20 @@ def main():
 
     elif args.command == "add":
         name, href = cloud.project(args.project)
-        # A day without a time: Markdown tasks cannot hold a time.
-        lines = [f"SUMMARY:{escape(args.title)}", f"CATEGORIES:{escape(slug(name))}", "STATUS:NEEDS-ACTION"]
-        if args.due:
-            lines.append(f"DUE;VALUE=DATE:{args.due:%Y%m%d}")
+        day, clock = args.due or (None, "")
+        title = f"{args.title} ⏰ {clock}" if clock else args.title
+        if clock and datetime.fromisoformat(f"{day} {clock}").replace(tzinfo=zone) < datetime.now(timezone.utc):
+            fail("the due time is in the past")
+        lines = [f"SUMMARY:{escape(title)}", f"CATEGORIES:{escape(slug(name))}", "STATUS:NEEDS-ACTION"]
+        if day:
+            lines.append(f"DUE;VALUE=DATE:{day:%Y%m%d}")
         if args.priority:
             lines.append(f"PRIORITY:{PRIORITIES[args.priority]}")
         if args.note:
             lines.append(f"DESCRIPTION:{escape(args.note)}")
         uid, ics = build("VTODO", lines)
         cloud.create(href, uid, ics)
-        print(f"added to {name}: {args.title}  id:{uid[:8]}")
+        print(f"added to {name}: {title}  id:{uid[:8]}")
 
     elif args.command == "meeting":
         name, href = cloud.project(args.project)
@@ -333,12 +352,12 @@ def main():
             print("note: it starts within 30 minutes, so the reminder may not arrive")
 
     elif args.command == "list":
-        for task in cloud.open_tasks([cloud.project(args.project)] if args.project else cloud.projects()):
+        for task in cloud.open_tasks([cloud.project(args.project)] if args.project else cloud.projects(), zone):
             show(task)
 
     elif args.command == "next":
         seen = set()
-        for task in cloud.open_tasks(cloud.projects()):
+        for task in cloud.open_tasks(cloud.projects(), zone):
             if task["project"] not in seen:
                 seen.add(task["project"])
                 show(task)
@@ -361,7 +380,7 @@ def main():
         wanted = args.id.removeprefix("id:")
         if len(wanted) < 4:
             fail("give at least 4 characters of the id")
-        matches = [t for t in cloud.open_tasks(cloud.projects()) if t["id"].startswith(wanted)]
+        matches = [t for t in cloud.open_tasks(cloud.projects(), zone) if t["id"].startswith(wanted)]
         if len(matches) != 1:
             fail(f"{len(matches)} open tasks have an id starting with '{wanted}'")
         task = matches[0]
