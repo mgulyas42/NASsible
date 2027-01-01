@@ -229,6 +229,13 @@ class Nextcloud:
                     "id": text(todo, "UID"), "title": text(todo, "SUMMARY"),
                     "due": f"{due[:4]}-{due[4:6]}-{due[6:]}" if due else "",
                     "priority": int(priority) if priority.isdigit() and priority != "0" else 10})
+        # Show as much of each id as is needed to tell it from the others.
+        ids = [task["id"] for task in tasks]
+        for task in tasks:
+            length = 8
+            while length < len(task["id"]) and sum(i.startswith(task["id"][:length]) for i in ids) > 1:
+                length += 1
+            task["short"] = task["id"][:length]
         return sorted(tasks, key=lambda t: (t["due"] or "9999", t["priority"], t["title"]))
 
 
@@ -240,7 +247,7 @@ def show(task):
     level = task["priority"]
     label = "" if level == 10 else "high" if level < 5 else "medium" if level == 5 else "low"
     extra = ", ".join(filter(None, [task["due"] and f"due {task['due']}", label]))
-    print(f"[{task['project']}] {task['title']}" + (f" ({extra})" if extra else "") + f"  id:{task['id'][:8]}")
+    print(f"[{task['project']}] {task['title']}" + (f" ({extra})" if extra else "") + f"  id:{task['short']}")
 
 
 def moment(properties, name, zone):
