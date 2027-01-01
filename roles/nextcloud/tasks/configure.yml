@@ -1,0 +1,75 @@
+---
+# Settings that live inside Nextcloud, changed with its own command (occ).
+# The reads also run in a dry run, so that it shows what would change.
+- name: Read Nextcloud's status
+  ansible.builtin.command:
+    argv: "{{ nextcloud_occ + ['status', '--output=json'] }}"
+  register: nextcloud_status
+  # The container may still be starting or upgrading.
+  retries: 30
+  delay: 5
+  until: nextcloud_status.rc == 0
+  changed_when: false
+  check_mode: false
+
+- name: Skip the settings until Nextcloud has been set up
+  ansible.builtin.debug:
+    msg: "Nextcloud is not set up yet. Open it in a browser, create the admin user, then run this again."
+  when: not nextcloud_installed
+
+- name: Apply settings
+  when: nextcloud_installed
+  block:
+    - name: Read the trusted domains
+      ansible.builtin.command:
+        argv: "{{ nextcloud_occ + ['config:system:get', 'trusted_domains', '--output=json'] }}"
+      register: nextcloud_domains_result
+      # 1: not set
+      failed_when: nextcloud_domains_result.rc not in [0, 1]
+      changed_when: false
+      check_mode: false
+
+    - name: Read the installed apps
+      ansible.builtin.command:
+        argv: "{{ nextcloud_occ + ['app:list', '--output=json'] }}"
+      register: nextcloud_apps_result
+      changed_when: false
+      check_mode: false
+
+    - name: Show what changes
+      ansible.builtin.debug:
+        msg:
+          trusted_domains: "{{ nextcloud_domains_current }} -> {{ nextcloud_trusted_domains }}"
+          apps_to_enable: "{{ nextcloud_apps_missing }}"
+      changed_when: true
+      when: nextcloud_domains_differ or nextcloud_apps_missing | length > 0
+
+    - name: Set the trusted domains
+      ansible.builtin.command:
+        argv: "{{ nextcloud_occ + ['config:system:set', 'trusted_domains', index | string, '--value=' ~ item] }}"
+      loop: "{{ nextcloud_trusted_domains }}"
+      loop_control:
+        index_var: index
+      when: nextcloud_domains_differ
+      changed_when: true
+
+    - name: Remove other trusted domains
+      ansible.builtin.command:
+        argv: "{{ nextcloud_occ + ['config:system:delete', 'trusted_domains', item | string] }}"
+      loop: "{{ nextcloud_domains_indexes | map('int') | reject('lt', nextcloud_trusted_domains | length) | list }}"
+      when: nextcloud_domains_differ
+      changed_when: true
+
+    # Installs the app if needed.
+    - name: Enable apps
+      ansible.builtin.command:
+        argv: "{{ nextcloud_occ + ['app:enable', item] }}"
+      loop: "{{ nextcloud_apps_missing }}"
+      changed_when: true
+  vars:
+    nextcloud_domains_raw: "{{ nextcloud_domains_result.stdout | default('', true) | from_json if nextcloud_domains_result.rc == 0 else [] }}"
+    # JSON shows a list with gaps in its numbering as a dictionary.
+    nextcloud_domains_current: "{{ nextcloud_domains_raw.values() | list if nextcloud_domains_raw is mapping else nextcloud_domains_raw }}"
+    nextcloud_domains_indexes: "{{ nextcloud_domains_raw.keys() | list if nextcloud_domains_raw is mapping else range(nextcloud_domains_raw | length) | list }}"
+    nextcloud_domains_differ: "{{ nextcloud_trusted_domains | length > 0 and nextcloud_domains_raw != nextcloud_trusted_domains }}"
+    nextcloud_apps_missing: "{{ nextcloud_apps | difference((nextcloud_apps_result.stdout | from_json).enabled.keys() | list) }}"
