@@ -104,6 +104,15 @@ ansible-galaxy install -r requirements.yml
    - `-K`: ask for privilege escalation password (sudo, if needed)
    - `--ask-vault-pass`: prompt for your Ansible Vault password
 
+### Nextcloud: addresses and apps
+
+- `nextcloud_trusted_domains`: every address clients use to reach Nextcloud. Nextcloud refuses any other, so update it when the server's address changes.
+- `nextcloud_apps`: apps to install, such as `calendar` and `tasks`.
+
+Both are applied once Nextcloud has been set up in the browser; on a new server, run the playbook again after that.
+
+To let an AI assistant manage tasks, use a CalDAV MCP server such as [dav-mcp](https://github.com/PhilflowIO/dav-mcp). Give it its own Nextcloud user that only the project calendars are shared with.
+
 ### Todo
 - Prometheus support
 - More monitoring/alerting tools

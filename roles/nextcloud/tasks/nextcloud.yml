@@ -53,6 +53,13 @@
         state: present
         # Compose does not notice when only the content of a secret file changed.
         recreate: "{{ 'always' if nextcloud_secrets_result is changed else 'auto' }}"
+
+    - name: Configure Nextcloud
+      ansible.builtin.include_tasks: configure.yml
+      when: nextcloud_trusted_domains | length > 0 or nextcloud_apps | length > 0
+      vars:
+        nextcloud_occ: ['docker', 'exec', "{{ nextcloud_container_name }}", 'php', 'occ']
+        nextcloud_installed: "{{ (nextcloud_status.stdout | from_json).installed }}"
   when: nextcloud_enabled is true
 
 - name: Stop nextcloud

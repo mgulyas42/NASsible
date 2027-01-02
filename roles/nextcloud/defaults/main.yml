@@ -14,6 +14,15 @@ nextcloud_group_id: "{{ default_group }}"
 nextcloud_network_name: docker_network
 nextcloud_available_externally: false
 
+# Every address clients use to reach Nextcloud (with the port, unless it is 80 or
+# 443). Nextcloud refuses requests for any other. This replaces the list in
+# Nextcloud's own config.php; leave it empty to keep that one.
+nextcloud_trusted_domains: []
+
+# Apps to install from Nextcloud's app store, e.g. calendar and tasks. Apps that
+# are not listed here are left alone.
+nextcloud_apps: []
+
 # docker
 nextcloud_compose_file: "{{ nextcloud_data_directory }}/docker-compose.yaml"
 nextcloud_container_name: "nextcloud"

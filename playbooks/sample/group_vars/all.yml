@@ -41,6 +41,17 @@ nextcloud_root: "{{ data_directory }}/nextcloud"
 movies_root: "{{ downloads_folder }}/videos"
 series_root: "{{ downloads_folder }}/series"
 
+##### Nextcloud #####
+# Every address clients use, with the port unless it is 80 or 443. Nextcloud
+# refuses any other. Update it when the server's address changes.
+# nextcloud_trusted_domains:
+#   - "<server address>:1056"
+#   - "127.0.0.1:1056"
+#   - "{{ nextcloud_hostname }}.{{ ansible_nas_domain }}"
+# nextcloud_apps:
+#   - calendar
+#   - tasks
+
 ##### Calibre #####
 calibre_directory: "{{ docker_home }}/media/calibre"
 calibre_upload_directory: "{{ downloads_folder }}/calibre-upload"
